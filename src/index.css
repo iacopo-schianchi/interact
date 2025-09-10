@@ -14,6 +14,8 @@
     --medium-radius: 10px;
     --large-radius: 20px;
 
+    --page-padding: 90px;
+
     --transition-duration: 0.2s;
 
     --h1-size: 60px;
@@ -32,6 +34,7 @@
 * {
     margin: 0;
     padding: 0;
+    font-family: 'Inter', 'Figtree', Arial, Helvetica, sans-serif;
 }
 
 h1 {
@@ -71,4 +74,9 @@ p {
 p.small {
     color: var(--body-text-color);
     font-size: var(--small-text-size);
+}
+
+.page {
+    background-color: var(--bg-color);
+    padding: var(--page-padding);
 }

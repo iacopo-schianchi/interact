@@ -1,14 +1,16 @@
 import './App.css';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import SponsorLogin from './components/pages/Login/Sponsor/SponsorLogin';
-import MemberLogin from './components/pages/Login/Member/MemberLogin';
+import Login from './components/pages/Login/Login.jsx';
 
 function App() {
     return (
         <Router>
             <Routes>
-                <Route path="/login" element={<MemberLogin />} />
-                <Route path="/sponsor-login" element={<SponsorLogin />} />
+                <Route path="/login" element={<Login role="member" />} />
+                <Route
+                    path="/sponsor-login"
+                    element={<Login role="sponsor" />}
+                />
             </Routes>
         </Router>
     );
