@@ -15,16 +15,19 @@ export default function Button({
     icon,
     iconAlignment = 'left',
     size = '',
+    customStyles,
 }) {
     let computedIcon = icon;
     if (bsIcon) {
         computedIcon = <i class={`bi bi-${bsIcon}`}></i>;
     }
 
-    console.log(computedIcon);
-
     return (
-        <button className={`button ${size} ${type}`} onClick={onClick}>
+        <button
+            className={`button ${size} ${type}`}
+            style={customStyles}
+            onClick={onClick}
+        >
             {iconAlignment === 'left' && computedIcon}
             {text}
             {iconAlignment === 'right' && computedIcon}

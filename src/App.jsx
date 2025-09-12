@@ -1,19 +1,24 @@
 import './App.css';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Login from './components/pages/Login/Login.jsx';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase.js';
+import { useEffect, useState } from 'react';
+import UnauthenticatedRouter from './components/routers/UnauthenticatedRouter.jsx';
+import AuthenticatedRouter from './components/routers/AuthenticatedRouter.jsx';
 
-function App() {
-    return (
-        <Router>
-            <Routes>
-                <Route path="/login" element={<Login role="member" />} />
-                <Route
-                    path="/sponsor-login"
-                    element={<Login role="sponsor" />}
-                />
-            </Routes>
-        </Router>
-    );
+export default function App() {
+    const [authenticated, setAuthenticated] = useState(!!auth.currentUser);
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+            if (firebaseUser) {
+                setAuthenticated(true);
+            } else {
+                setAuthenticated(false);
+            }
+        });
+
+        return () => unsubscribe();
+    }, [auth]);
+
+    return authenticated ? <AuthenticatedRouter /> : <UnauthenticatedRouter />;
 }
-
-export default App;

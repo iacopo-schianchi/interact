@@ -1,7 +1,6 @@
 import './Login.css';
 import logo from '../../../assets/logo.png';
-import googleLogo from '../../../assets/google-logo.png';
-import Button from '../../reusable/Button/Button';
+import MemberForm from './MemberForm';
 
 export default function Login({ role }) {
     return (
@@ -11,12 +10,7 @@ export default function Login({ role }) {
             </div>
             <div className="signup-form">
                 <h1>Welcome</h1>
-                <Button
-                    text="Sign in with Google"
-                    type="light"
-                    size="large"
-                    icon={<img src={googleLogo} width={34} height={34}></img>}
-                />
+                {role === 'member' && <MemberForm />}
             </div>
         </div>
     );
