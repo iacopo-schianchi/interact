@@ -24,6 +24,22 @@
     background-color: var(--secondary-color);
 }
 
+.button.accent {
+    border-width: 1;
+    border-color: var(--accent-color);
+    border-style: solid;
+    background-color: var(--accent-color);
+    color: #f8f8f8;
+}
+
+.button.transparent {
+    border-width: 1;
+    border-color: transparent;
+    border-style: solid;
+    background-color: transparent;
+    color: var(--header-color);
+}
+
 .button.large {
     padding: 12px 24px;
 }

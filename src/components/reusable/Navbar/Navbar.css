@@ -1,0 +1,28 @@
+.navbar {
+    display: flex;
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    backdrop-filter: var(--blur);
+    background-color: var(--bg-color-overlay);
+    overflow: hidden;
+    padding: 10px;
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--border-color);
+    border-radius: var(--large-radius);
+}
+
+.navbar .button.selected {
+    color: #f8f8f8;
+}
+
+.navbar .selection-bg {
+    position: absolute;
+    background-color: var(--accent-color);
+    border-radius: calc(var(--large-radius) - 10px);
+    height: calc(100% - 20px);
+    z-index: -1;
+    transition-duration: var(--transition-duration);
+}

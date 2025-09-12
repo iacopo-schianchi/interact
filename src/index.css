@@ -1,6 +1,7 @@
 /* Light mode */
 :root {
     --bg-color: #ffffff;
+    --bg-color-overlay: rgba(255, 255, 255, 0.5);
     --secondary-color: #f8f8f8;
     --accent-color: #ba3434;
     --header-color: #171717;
@@ -8,7 +9,7 @@
     --border-color: #c2c2c2;
     --success-color: #78ea97;
 
-    --blur: blur(10px);
+    --blur: blur(4px);
 
     --small-radius: 4px;
     --medium-radius: 10px;
