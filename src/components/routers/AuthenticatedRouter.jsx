@@ -4,15 +4,15 @@ import {
     Route,
     Navigate,
 } from 'react-router-dom';
-import Events from '../pages/Events/member/Events';
 import { UserProvider } from '../../context/UserContext';
+import EventsRouter from '../pages/Events/EventsRouter';
 
 export default function AuthenticatedRouter() {
     return (
         <UserProvider>
             <Router>
                 <Routes>
-                    <Route path="/" element={<Events />} />
+                    <Route path="/" element={<EventsRouter />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </Router>
