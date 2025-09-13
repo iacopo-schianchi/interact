@@ -9,9 +9,10 @@ export default function Navbar({ pageDetails }) {
     );
     const [bgStyle, setBgStyle] = useState({ left: 10, width: 89.72 });
     const btnRefs = useRef([]);
+    const [menuOpen, setMenuOpen] = useState(false);
     const [profileImg, setProfileImg] = useState(
         <img
-            src={auth.currentUser.photoURL}
+            src={auth.currentUser?.photoURL}
             className="profile-img"
             onError={onLoadError}
         />
@@ -19,38 +20,53 @@ export default function Navbar({ pageDetails }) {
 
     function openPage(newIndex) {
         setPages((prevPages) =>
-            prevPages.map((page, pageIndex) => {
-                if (pageIndex === newIndex) return { ...page, open: true };
-                return { ...page, open: false };
-            })
+            prevPages.map((page, pageIndex) =>
+                pageIndex === newIndex
+                    ? { ...page, open: true }
+                    : { ...page, open: false }
+            )
         );
+        setMenuOpen(false);
     }
 
     function onLoadError() {
         setProfileImg(
             <div className="img-backup">
-                {auth?.currentUser?.displayName?.[0]}
+                {auth?.currentUser?.displayName?.[0] || '?'}
             </div>
         );
     }
 
     useEffect(() => {
-        const activeIndex = pages.findIndex((page) => page.open);
-        const activeBtn = btnRefs.current[activeIndex];
-        if (activeBtn) {
-            setBgStyle({
-                transitionDuration: '0.2s',
-                left: activeBtn.offsetLeft,
-                width: activeBtn.offsetWidth,
-            });
+        function handleResize() {
+            if (window.innerWidth <= 930) return;
+            console.log('handle resize');
+            const activeIndex = pages.findIndex((page) => page.open);
+            const activeBtn = btnRefs.current[activeIndex];
+            if (activeBtn) {
+                setBgStyle({
+                    transition:
+                        'left 0.2s ease, width 0.2s ease, background-color 0s',
+                    left: activeBtn.offsetLeft,
+                    width: activeBtn.offsetWidth,
+                });
+            }
         }
-    }, [pages]);
+        handleResize();
 
-    // TODO: set profile img to other on error and resize. Set backup img to div w/ initials
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, [pages]);
 
     return (
         <>
-            <div className="navbar">
+            <div className={`navbar ${menuOpen ? 'open' : ''}`}>
+                <button
+                    className="hamburger"
+                    onClick={() => setMenuOpen((prev) => !prev)}
+                >
+                    <i className={`bi ${menuOpen ? 'bi-x' : 'bi-list'}`} />
+                </button>
                 <div className="selection-bg" style={bgStyle} />
                 {pages.map((page, i) => (
                     <Button
@@ -64,13 +80,9 @@ export default function Navbar({ pageDetails }) {
                     />
                 ))}
             </div>
-            <div
-                className="user-info-container"
-                style={{ height: btnRefs?.current?.[0]?.offsetHeight + 21.3 }}
-            >
-                <h4>{auth?.currentUser?.displayName || 'Guest user'}</h4>
-                {profileImg}
-            </div>
+
+            <div className="user-info-container">{profileImg}</div>
+
             {pages.find((page) => page.open)?.component}
         </>
     );
