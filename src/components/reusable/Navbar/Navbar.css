@@ -24,5 +24,32 @@
     border-radius: calc(var(--large-radius) - 10px);
     height: calc(100% - 20px);
     z-index: -1;
-    transition-duration: var(--transition-duration);
+    /* transition-duration: var(--transition-duration); */
+}
+
+.user-info-container {
+    position: fixed;
+    top: 22px;
+    right: 90px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-info-container .profile-img {
+    height: 50px;
+    width: 50px;
+    border-radius: 100%;
+}
+
+.user-info-container .img-backup {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 50px;
+    width: 50px;
+    border-radius: 100%;
+    background-color: var(--accent-color);
+    color: white;
+    font-size: var(--h4-size);
 }
