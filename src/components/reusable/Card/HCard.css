@@ -1,0 +1,8 @@
+.h-card {
+    background-color: var(--secondary-color);
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--large-radius);
+    border-color: var(--border-color);
+    padding: 10px;
+}

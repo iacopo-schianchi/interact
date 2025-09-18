@@ -1,11 +1,222 @@
+import './Events.css';
+import { useMeeting } from '../../../context/MeetingContext';
 import { auth } from '../../../firebase';
-import { signOut } from 'firebase/auth';
+import { useEffect, useState } from 'react';
+import Button from '../../reusable/Button/Button';
+import EventCard from './EventCard';
+import { usePreferences } from '../../../context/PreferenceContext';
+import { isEqual } from 'lodash';
 
 export default function MemberEvents() {
+    const { meetings, setMeetings, loading, error } = useMeeting();
+    const [pageContent, setPageContent] = useState();
+
+    useEffect(() => {
+        if (!meetings || !meetings?.[0]) return;
+        const events = meetings[0].events;
+
+        if (meetings[0].ended) {
+            // TODO: create actions components
+            setPageContent(
+                <>
+                    <h1 style={{ marginBottom: 20 }}>Your events</h1>
+                    <YourEvents events={events} setMeetings={setMeetings} />
+                    <h1 style={{ marginBottom: 20, marginTop: 40 }}>
+                        Open events
+                    </h1>
+                    <OpenEvents events={events} setMeetings={setMeetings} />
+                </>
+            );
+            return;
+        }
+        setPageContent(
+            <>
+                <h1 style={{ marginBottom: 20 }}>Weekly events</h1>
+                <WeeklyEvents events={events} setMeetings={setMeetings} />
+            </>
+        );
+        // TODO: show in-meeting events
+    }, [meetings]);
+
     return (
         <div className="page">
-            <h1>Events: Member</h1>
-            <button onClick={() => signOut(auth)}>Sign out</button>
+            {loading && <p>Loading events...</p>}
+            {meetings && pageContent}
+            {error && <p>Error: {error}</p>}
+            {/* <button onClick={() => signOut(auth)}>Sign out</button> */}
+        </div>
+    );
+}
+
+/**
+ * Shows events signed up
+ */
+function YourEvents({ events, setMeetings }) {
+    function cancelEvent(eventId) {
+        // TODO: cancel; show modal and set cancelled to true if < 48 hrs till event. Remove from event list if >= 48 hrs left
+        alert('Not implemented');
+    }
+
+    return (
+        <div className="event-container">
+            {events
+                .filter((event) =>
+                    event.participants.find(
+                        (participant) =>
+                            participant.uid === auth.currentUser.uid
+                    )
+                )
+                .map((event) => (
+                    <EventCard
+                        key={event.id}
+                        event={event}
+                        actions={
+                            <Button
+                                text="Cancel"
+                                bsIcon="dash-circle"
+                                type="dark"
+                                onClick={() => cancelEvent(event.id)}
+                            />
+                        }
+                    />
+                ))}
+        </div>
+    );
+}
+
+/**
+ * Shows open events
+ */
+function OpenEvents({ events, setMeetings }) {
+    function signUp(eventId) {
+        // TODO: show modal to send message to officers, P/VP, sponsor
+        alert('Not implemented');
+    }
+
+    return (
+        <div className="event-container">
+            {events
+                .filter(
+                    (event) =>
+                        !event.participants.some(
+                            (participant) =>
+                                participant.uid === auth.currentUser.uid
+                        ) && event.participants.length < event.totalSpots
+                )
+                .map((event) => (
+                    <EventCard
+                        key={event.id}
+                        event={{
+                            ...event,
+                            name: `${event.name} (${
+                                event.totalSpots - event.participants.length
+                            } open spot)`,
+                        }}
+                        actions={
+                            <Button
+                                text="Sign up"
+                                bsIcon="person-plus"
+                                type="dark"
+                                onClick={() => signUp(event.id)}
+                            />
+                        }
+                    />
+                ))}
+        </div>
+    );
+}
+
+/**
+ * Shows weekly events to be selected
+ */
+function WeeklyEvents({ events, setMeetings }) {
+    const { preferences, setPreferences, updatePreferences, lastSave } =
+        usePreferences();
+    // TODO: Save button to sync preferences on DB.
+
+    function addEvent(eventId) {
+        setPreferences((prev) => ({
+            ...prev,
+            preferences: [
+                ...prev.preferences,
+                {
+                    eventId,
+                    rank: preferences.preferences.length + 1,
+                    friends: [],
+                },
+            ],
+        }));
+    }
+
+    function removeEvent(eventId) {
+        setPreferences((prev) => {
+            const updated = prev.preferences.filter(
+                (preference) => preference.eventId !== eventId
+            );
+
+            const ranked = updated.map((pref, idx) => ({
+                ...pref,
+                rank: idx + 1,
+            }));
+
+            return { ...prev, preferences: ranked };
+        });
+    }
+
+    return (
+        <div className="event-container">
+            {!isEqual(preferences, lastSave) && (
+                <>
+                    <Button
+                        text="Save preferences"
+                        bsIcon="floppy"
+                        type="dark"
+                        onClick={updatePreferences}
+                        customStyles={{ width: 'fit-content' }}
+                    />
+                    <p style={{ marginBottom: 20 }}>
+                        * You must save your preferences to apply changes.
+                    </p>
+                </>
+            )}
+
+            {events.map((event) => {
+                const eventPref = preferences?.preferences?.find(
+                    (preference) => preference.eventId === event.id
+                );
+
+                return (
+                    <EventCard
+                        key={event.id}
+                        event={event}
+                        actions={
+                            eventPref ? (
+                                [
+                                    <Button
+                                        text="Remove"
+                                        bsIcon="dash-circle"
+                                        type="dark"
+                                        onClick={() => removeEvent(event.id)}
+                                    />,
+                                    <Button
+                                        text={`Reorder (${eventPref.rank})`}
+                                        bsIcon="list-ol"
+                                        type="outline"
+                                        onClick={() => alert('Reorder event')}
+                                    />,
+                                ]
+                            ) : (
+                                <Button
+                                    text="Select"
+                                    bsIcon="circle"
+                                    type="outline"
+                                    onClick={() => addEvent(event.id)}
+                                />
+                            )
+                        }
+                    />
+                );
+            })}
         </div>
     );
 }

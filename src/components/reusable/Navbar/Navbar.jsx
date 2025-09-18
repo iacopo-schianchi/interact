@@ -81,6 +81,7 @@ export default function Navbar({ pageDetails }) {
                 ))}
             </div>
 
+            {/* TODO: on click profileImg, show menu with sign out/change theme btns */}
             <div className="user-info-container">{profileImg}</div>
 
             {pages.find((page) => page.open)?.component}

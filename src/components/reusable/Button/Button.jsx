@@ -24,7 +24,7 @@ const Button = forwardRef(
     ) => {
         let computedIcon = icon;
         if (bsIcon) {
-            computedIcon = <i class={`bi bi-${bsIcon}`}></i>;
+            computedIcon = <i className={`bi bi-${bsIcon}`}></i>;
         }
 
         return (

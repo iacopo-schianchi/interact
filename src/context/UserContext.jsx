@@ -15,7 +15,6 @@ export const UserProvider = ({ children }) => {
         setError(null);
         try {
             const roleData = await getUserRole(firebaseUser.uid);
-            console.log(roleData);
             setUser(roleData);
         } catch (err) {
             setError(err.message);

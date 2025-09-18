@@ -1,0 +1,58 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { useUser } from './UserContext';
+import { getLastMeeting } from '../requests/meetingRequests';
+
+const MeetingContext = createContext();
+
+export const MeetingProvider = ({ children }) => {
+    const { user } = useUser();
+    const [meetings, setMeetings] = useState(null);
+    const [loading, setLoading] = useState(null);
+    const [error, setError] = useState(null);
+
+    async function fetchMeetings() {
+        setLoading(true);
+        try {
+            if (user?.role == 'member') {
+                const lastMeeting = await getLastMeeting();
+                setMeetings([lastMeeting]);
+            } else if (user?.role == 'officer' || user?.role == 'admin') {
+                //TODO: fetch all meetings. Sort meeting state by date
+                const lastMeeting = await getLastMeeting();
+                setMeetings([lastMeeting]);
+            }
+        } catch (err) {
+            console.log(err);
+            setError(err.message);
+            setMeetings(null);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    useEffect(() => {
+        if (user) fetchMeetings();
+    }, [user]);
+
+    return (
+        <MeetingContext.Provider
+            value={{
+                meetings,
+                setMeetings,
+                loading,
+                error,
+                refetch: fetchMeetings,
+            }}
+        >
+            {children}
+        </MeetingContext.Provider>
+    );
+};
+
+export const useMeeting = () => {
+    const context = useContext(MeetingContext);
+    if (context === undefined) {
+        throw new Error('useUser must be used within a UserProvider');
+    }
+    return context;
+};

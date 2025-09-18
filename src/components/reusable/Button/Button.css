@@ -17,6 +17,13 @@
     background-color: transparent;
 }
 
+.button.dark {
+    border-width: 1px;
+    border-color: transparent;
+    background-color: var(--header-color);
+    color: var(--secondary-color);
+}
+
 .button.light {
     border-width: 1px;
     border-style: solid;

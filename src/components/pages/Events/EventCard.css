@@ -1,0 +1,94 @@
+.event-card {
+    display: flex;
+    gap: 20px;
+}
+
+.event-card .date-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    width: 144px;
+    height: 144px;
+    background-color: var(--accent-color);
+    border-radius: calc(var(--large-radius) - 10px);
+}
+
+.event-card .date-container .time-text {
+    font-size: 13px;
+}
+
+.event-card .date-container h4,
+.event-card .date-container p {
+    color: #f8f8f8;
+}
+
+.event-card .date-container p {
+    font-size: 14px;
+    text-align: center;
+}
+
+.event-card .content-container {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    margin: 10px 10px 10px 0;
+}
+
+.event-card .info-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    max-width: 400px;
+}
+
+.event-card .info-container.more-info {
+    gap: 30px;
+}
+
+.event-card .info-container h4 {
+    margin-bottom: 6px;
+}
+
+.event-card .info-container .address-container {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.event-card .info-container .address-container p {
+    color: var(--header-color);
+}
+
+.event-card .actions-container {
+    display: flex;
+    align-items: end;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.event-card .actions-container .toggle-info {
+    padding: 0;
+    background-color: transparent;
+    border: none;
+    font-size: var(--large-text);
+    color: var(--link-color);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.event-card .actions-container .toggle-info:hover {
+    opacity: 0.8;
+}
+
+.event-card .actions-container .toggle-info:active {
+    opacity: 0.6;
+}
+
+.event-card .actions-container .button-container {
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+    gap: 5px;
+}
