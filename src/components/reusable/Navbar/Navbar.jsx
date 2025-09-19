@@ -40,7 +40,6 @@ export default function Navbar({ pageDetails }) {
     useEffect(() => {
         function handleResize() {
             if (window.innerWidth <= 930) return;
-            console.log('handle resize');
             const activeIndex = pages.findIndex((page) => page.open);
             const activeBtn = btnRefs.current[activeIndex];
             if (activeBtn) {

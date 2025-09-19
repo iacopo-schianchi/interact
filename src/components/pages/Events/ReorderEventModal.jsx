@@ -28,6 +28,21 @@ export default function ReorderEventModal({
         setLocalPrefs(ranked);
     };
 
+    const movePreference = (fromIndex, toIndex) => {
+        if (toIndex < 0 || toIndex >= localPrefs.length) return;
+
+        const updatedPrefs = Array.from(localPrefs);
+        const [moved] = updatedPrefs.splice(fromIndex, 1);
+        updatedPrefs.splice(toIndex, 0, moved);
+
+        const ranked = updatedPrefs.map((pref, idx) => ({
+            ...pref,
+            rank: idx + 1,
+        }));
+
+        setLocalPrefs(ranked);
+    };
+
     const savePreferences = () => {
         setPreferences({ preferences: localPrefs });
         closeModal();
@@ -72,12 +87,62 @@ export default function ReorderEventModal({
                                                         .style,
                                                 }}
                                             >
-                                                <i class="bi bi-grip-vertical"></i>
-                                                <h4 style={{ margin: 0 }}>
-                                                    {event
-                                                        ? event.name
-                                                        : preference.eventId}
-                                                </h4>
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 10,
+                                                    }}
+                                                >
+                                                    <i className="bi bi-grip-vertical"></i>
+                                                    <h4 style={{ margin: 0 }}>
+                                                        {event
+                                                            ? event.name
+                                                            : preference.eventId}
+                                                    </h4>
+                                                </div>
+                                                <div className="arrows">
+                                                    <button
+                                                        onClick={() =>
+                                                            movePreference(
+                                                                index,
+                                                                index - 1
+                                                            )
+                                                        }
+                                                        style={{
+                                                            all: 'unset',
+                                                            display: `${
+                                                                index === 0
+                                                                    ? 'none'
+                                                                    : 'block'
+                                                            }`,
+                                                        }}
+                                                    >
+                                                        <i className="bi bi-chevron-up"></i>
+                                                    </button>
+                                                    <button
+                                                        onClick={() =>
+                                                            movePreference(
+                                                                index,
+                                                                index + 1
+                                                            )
+                                                        }
+                                                        style={{
+                                                            all: 'unset',
+                                                            display: `${
+                                                                index ===
+                                                                preferences
+                                                                    .preferences
+                                                                    .length -
+                                                                    1
+                                                                    ? 'none'
+                                                                    : 'block'
+                                                            }`,
+                                                        }}
+                                                    >
+                                                        <i className="bi bi-chevron-down"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
                                     </Draggable>
