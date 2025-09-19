@@ -4,6 +4,7 @@ import { auth } from './firebase.js';
 import { useEffect, useState } from 'react';
 import UnauthenticatedRouter from './components/routers/UnauthenticatedRouter.jsx';
 import AuthenticatedRouter from './components/routers/AuthenticatedRouter.jsx';
+import { ModalProvider } from './context/ModalContext.jsx';
 
 export default function App() {
     const [authenticated, setAuthenticated] = useState(!!auth.currentUser);
@@ -20,5 +21,13 @@ export default function App() {
         return () => unsubscribe();
     }, [auth]);
 
-    return authenticated ? <AuthenticatedRouter /> : <UnauthenticatedRouter />;
+    return (
+        <ModalProvider>
+            {authenticated ? (
+                <AuthenticatedRouter />
+            ) : (
+                <UnauthenticatedRouter />
+            )}
+        </ModalProvider>
+    );
 }

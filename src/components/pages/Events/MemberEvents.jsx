@@ -6,6 +6,8 @@ import Button from '../../reusable/Button/Button';
 import EventCard from './EventCard';
 import { usePreferences } from '../../../context/PreferenceContext';
 import { isEqual } from 'lodash';
+import { useModal } from '../../../context/ModalContext';
+import ReorderEventModal from './ReorderEventModal';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
@@ -132,6 +134,7 @@ function OpenEvents({ events, setMeetings }) {
 function WeeklyEvents({ events, setMeetings }) {
     const { preferences, setPreferences, updatePreferences, lastSave } =
         usePreferences();
+    const { openModal } = useModal();
     // TODO: Save button to sync preferences on DB.
 
     function addEvent(eventId) {
@@ -202,7 +205,17 @@ function WeeklyEvents({ events, setMeetings }) {
                                         text={`Reorder (${eventPref.rank})`}
                                         bsIcon="list-ol"
                                         type="outline"
-                                        onClick={() => alert('Reorder event')}
+                                        onClick={() =>
+                                            openModal(
+                                                <ReorderEventModal
+                                                    preferences={preferences}
+                                                    setPreferences={
+                                                        setPreferences
+                                                    }
+                                                    events={events}
+                                                />
+                                            )
+                                        }
                                     />,
                                 ]
                             ) : (

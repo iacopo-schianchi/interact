@@ -1,0 +1,23 @@
+.preferences-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 10px;
+}
+
+.preference-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    margin: 5px 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--medium-radius);
+    background-color: var(--bg-color);
+    transition: background-color var(--transition-duration) ease,
+        box-shadow var(--transition-duration) ease;
+}
+
+.preference-item:active {
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.1);
+    background-color: var(--secondary-color);
+}
