@@ -8,6 +8,7 @@
     border-radius: var(--medium-radius);
     cursor: pointer;
     transition-duration: var(--transition-duration);
+    text-wrap: nowrap;
 }
 
 .button.outline {

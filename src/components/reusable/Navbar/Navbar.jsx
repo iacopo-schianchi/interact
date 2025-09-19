@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import './Navbar.css';
 import Button from '../Button/Button';
 import { auth } from '../../../firebase';
@@ -17,6 +17,7 @@ export default function Navbar({ pageDetails }) {
             onError={onLoadError}
         />
     );
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
     function openPage(newIndex) {
         setPages((prevPages) =>
@@ -80,8 +81,28 @@ export default function Navbar({ pageDetails }) {
                 ))}
             </div>
 
-            {/* TODO: on click profileImg, show menu with sign out/change theme btns */}
-            <div className="user-info-container">{profileImg}</div>
+            <div
+                className="user-info-container"
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+            >
+                <button style={{ all: 'unset' }}> {profileImg}</button>
+                {profileMenuOpen && (
+                    <div className="profile-menu">
+                        <Button
+                            text=""
+                            bsIcon="brightness-high"
+                            type="transparent"
+                            onClick={() => alert('Todo')}
+                        />
+                        <Button
+                            text="Sign out"
+                            bsIcon="box-arrow-right"
+                            type="dark"
+                            onClick={() => auth.signOut()}
+                        />
+                    </div>
+                )}
+            </div>
 
             {pages.find((page) => page.open)?.component}
         </>
