@@ -33,7 +33,7 @@ export default function MemberEvents() {
         }
         setPageContent(
             <>
-                <h1 style={{ marginBottom: 20 }}>Weekly events</h1>
+                <h1 style={{ marginBottom: 20 }}>Choose your events</h1>
                 <WeeklyEvents events={events} setMeetings={setMeetings} />
             </>
         );
