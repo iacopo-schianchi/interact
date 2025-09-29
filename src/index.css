@@ -18,6 +18,7 @@
     --large-radius: 20px;
 
     --page-padding: 90px;
+    --mobile-page-padding: 30px;
 
     --transition-duration: 0.2s;
 
@@ -82,4 +83,32 @@ p.small {
 .page {
     background-color: var(--bg-color);
     padding: var(--page-padding);
+}
+
+/*
+Mobile styles
+*/
+
+@media (max-width: 740px) {
+    .page {
+        padding: var(--page-padding) var(--mobile-page-padding);
+    }
+}
+
+@media (max-width: 720px) {
+    h1 {
+        font-size: 45px;
+    }
+
+    h2 {
+        font-size: 35px;
+    }
+
+    h3 {
+        font-size: 30px;
+    }
+
+    h4 {
+        font-size: 22px;
+    }
 }
