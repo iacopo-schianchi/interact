@@ -122,9 +122,14 @@ function OpenEvents({ events, setMeetings }) {
     const renderedEvents = events
         .filter(
             (event) =>
-                !event.participants.some(
-                    (participant) => participant.id === auth.currentUser.uid
-                ) && event.participants.length < event.totalSpots
+                // Is backup and spots open
+                (!event.backups.some(
+                    (backups) => backups.id === auth.currentUser.uid
+                ) &&
+                    event.participants.length < event.totalSpots) ||
+                // Not backup, not enough backups to fill events
+                event.participants.length + event.backups.length <
+                    event.totalSpots
         )
         .map((event) => (
             <EventCard
