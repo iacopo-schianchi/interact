@@ -21,13 +21,5 @@ export default function App() {
         return () => unsubscribe();
     }, [auth]);
 
-    return (
-        <ModalProvider>
-            {authenticated ? (
-                <AuthenticatedRouter />
-            ) : (
-                <UnauthenticatedRouter />
-            )}
-        </ModalProvider>
-    );
+    return authenticated ? <AuthenticatedRouter /> : <UnauthenticatedRouter />;
 }

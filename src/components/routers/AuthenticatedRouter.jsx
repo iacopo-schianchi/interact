@@ -9,6 +9,7 @@ import EventsRouter from '../pages/Events/EventsRouter';
 import Navbar from '../reusable/Navbar/Navbar';
 import { MeetingProvider } from '../../context/MeetingContext';
 import { PreferenceProvider } from '../../context/PreferenceContext';
+import { ModalProvider } from '../../context/ModalContext';
 
 export default function AuthenticatedRouter() {
     const pages = [
@@ -26,18 +27,20 @@ export default function AuthenticatedRouter() {
         <UserProvider>
             <MeetingProvider>
                 <PreferenceProvider>
-                    <Router>
-                        <Routes>
-                            <Route
-                                path="/"
-                                element={<Navbar pageDetails={pages} />}
-                            />
-                            <Route
-                                path="*"
-                                element={<Navigate to="/" replace />}
-                            />
-                        </Routes>
-                    </Router>
+                    <ModalProvider>
+                        <Router>
+                            <Routes>
+                                <Route
+                                    path="/"
+                                    element={<Navbar pageDetails={pages} />}
+                                />
+                                <Route
+                                    path="*"
+                                    element={<Navigate to="/" replace />}
+                                />
+                            </Routes>
+                        </Router>
+                    </ModalProvider>
                 </PreferenceProvider>
             </MeetingProvider>
         </UserProvider>

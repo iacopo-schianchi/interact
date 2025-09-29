@@ -24,7 +24,7 @@ export const PreferenceProvider = ({ children }) => {
             setPreferences(preferences);
             setLastSave(preferences);
         } catch (err) {
-            console.log(err);
+            console.error(err);
             setError(err.message);
             setPreferences([]);
             setLastSave([]);
@@ -41,7 +41,7 @@ export const PreferenceProvider = ({ children }) => {
                 auth.currentUser.uid
             );
         } catch (err) {
-            console.log(err);
+            console.error(err);
             setError(err.message);
         } finally {
             setLastSave(preferences);

@@ -7,10 +7,14 @@ import EventCard from './EventCard';
 import { usePreferences } from '../../../context/PreferenceContext';
 import { isEqual } from 'lodash';
 import { useModal } from '../../../context/ModalContext';
-import ReorderEventModal from './ReorderEventModal';
+import ReorderEventModal from './modals/ReorderEventModal';
+import CancelModal from './modals/CancelModal';
+import NotifyModal from './modals/NotifyModal';
+import { useUser } from '../../../context/UserContext';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
+    const { user } = useUser();
     const [pageContent, setPageContent] = useState();
 
     useEffect(() => {
@@ -22,7 +26,12 @@ export default function MemberEvents() {
             setPageContent(
                 <>
                     <h1 style={{ marginBottom: 20 }}>Your events</h1>
-                    <YourEvents events={events} setMeetings={setMeetings} />
+                    <YourEvents
+                        events={events}
+                        userEvents={user.meetings[meetings[0].id].events}
+                        setMeetings={setMeetings}
+                        meetingId={meetings[0].id}
+                    />
                     <h1 style={{ marginBottom: 20, marginTop: 40 }}>
                         Open events
                     </h1>
@@ -45,28 +54,38 @@ export default function MemberEvents() {
             {loading && <p>Loading events...</p>}
             {meetings && pageContent}
             {error && <p>Error: {error}</p>}
-            {/* <button onClick={() => signOut(auth)}>Sign out</button> */}
         </div>
     );
 }
 
 /**
  * Shows events signed up
+ *
+ * TODO: show cancelled and backup events
  */
-function YourEvents({ events, setMeetings }) {
-    function cancelEvent(eventId) {
+function YourEvents({ events, userEvents, meetingId }) {
+    const { openModal, closeModal } = useModal();
+
+    function onCancel(event) {
+        closeModal();
+        openModal(<NotifyModal event={event} meetingId={meetingId} />);
+    }
+
+    function cancelEvent(event) {
         // TODO: cancel; show modal and set cancelled to true if < 48 hrs till event. Remove from event list if >= 48 hrs left
-        alert('Not implemented');
+        openModal(
+            <CancelModal event={event} onConfirm={() => onCancel(event)} />
+        );
     }
 
     return (
         <div className="event-container">
             {events
-                .filter((event) =>
-                    event.participants.find(
-                        (participant) =>
-                            participant.uid === auth.currentUser.uid
-                    )
+                .filter(
+                    (event) =>
+                        userEvents?.[event.id] &&
+                        !userEvents[event.id].cancelled &&
+                        !userEvents[event.id].backup
                 )
                 .map((event) => (
                     <EventCard
@@ -77,7 +96,7 @@ function YourEvents({ events, setMeetings }) {
                                 text="Cancel"
                                 bsIcon="dash-circle"
                                 type="dark"
-                                onClick={() => cancelEvent(event.id)}
+                                onClick={() => cancelEvent(event)}
                             />
                         }
                     />
@@ -102,7 +121,7 @@ function OpenEvents({ events, setMeetings }) {
                     (event) =>
                         !event.participants.some(
                             (participant) =>
-                                participant.uid === auth.currentUser.uid
+                                participant.id === auth.currentUser.uid
                         ) && event.participants.length < event.totalSpots
                 )
                 .map((event) => (
@@ -131,11 +150,26 @@ function OpenEvents({ events, setMeetings }) {
 /**
  * Shows weekly events to be selected
  */
-function WeeklyEvents({ events, setMeetings }) {
+function WeeklyEvents({ events }) {
     const { preferences, setPreferences, updatePreferences, lastSave } =
         usePreferences();
     const { openModal } = useModal();
-    // TODO: Save button to sync preferences on DB.
+
+    useEffect(() => {
+        const handleBeforeUnload = (event) => {
+            if (!isEqual(preferences, lastSave)) {
+                event.preventDefault();
+                return (event.returnValue =
+                    'Leaving now will lose your changes to your preferences. Save before leaving');
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, []);
 
     function addEvent(eventId) {
         setPreferences((prev) => ({

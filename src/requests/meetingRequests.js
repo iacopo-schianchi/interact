@@ -1,71 +1,140 @@
 import {
-    getDocs,
-    collection,
+    ref,
+    get,
     query,
-    orderBy,
-    limit,
-    getDoc,
-    doc,
-    setDoc,
-    runTransaction,
-} from 'firebase/firestore';
+    orderByChild,
+    limitToLast,
+    set,
+    update,
+} from 'firebase/database';
 import { db } from '../firebase';
+import { mapToArray } from '../utils/helpers';
+
+// TODO: show error modals for false request function returns
 
 /**
  * Fetches the most recent meeting that happened
  */
-export const getLastMeeting = async () => {
+export const getLastMeeting = async (roles) => {
     try {
-        const meetingsRef = collection(db, 'meetings');
-        const q = query(meetingsRef, orderBy('date', 'asc', limit(1)));
+        const meetingRef = ref(db, 'meetings');
+        const q = query(meetingRef, orderByChild('date'), limitToLast(1));
 
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            const meetingDoc = querySnapshot.docs[0];
-            return { id: meetingDoc.id, ...meetingDoc.data() };
-        } else {
-            console.log('No meetings found.');
+        const snapshot = await get(q);
+        if (!snapshot.exists()) {
+            console.error('No meetings found.');
             return null;
         }
+
+        // get user data to add participant list to meeting object
+        const userRef = ref(db, `users`);
+        const userSnapshot = await get(userRef);
+        const users = userSnapshot.exists() ? userSnapshot.val() : {};
+        const usersArray = mapToArray(users);
+
+        const meetingData = snapshot.val();
+        const meetingId = Object.keys(meetingData)[0];
+        meetingData[meetingId]['events'] = mapToArray(
+            meetingData[meetingId]['events']
+        );
+        meetingData[meetingId].events = meetingData[meetingId].events.map(
+            (event) => ({
+                ...event,
+                participants: usersArray
+                    .filter(
+                        ({ meetings }) =>
+                            meetings?.[meetingId]?.events?.[event.id] &&
+                            !meetings[meetingId].events[event.id].cancelled &&
+                            !meetings[meetingId].events[event.id].backup
+                    )
+                    .map((user) => ({
+                        id: user.id,
+                        name: user.name,
+                        officer: !!roles.officers[user.id],
+                    })),
+            })
+        );
+
+        // Add backups to event object
+        meetingData[meetingId].events = meetingData[meetingId].events.map(
+            (event) => ({
+                ...event,
+                backups: usersArray
+                    .filter(
+                        ({ meetings }) =>
+                            meetings?.[meetingId]?.events?.[event.id] &&
+                            !meetings[meetingId].events[event.id].cancelled &&
+                            meetings[meetingId].events[event.id].backup
+                    )
+                    .map((user) => ({
+                        id: user.id,
+                        name: user.name,
+                        email: user.email,
+                        officer: !!roles.officers[user.id],
+                    })),
+            })
+        );
+
+        console.log('Meeting events: ', meetingData[meetingId]['events']);
+        return { id: meetingId, ...meetingData[meetingId] };
     } catch (error) {
         console.error('Error fetching user role:', error);
+        return false;
     }
 };
 
+/**
+ * Gets the user's preferences for a meeting
+ */
 export const fetchPreferences = async (meetingId, uid) => {
     try {
-        const roleRef = doc(db, 'meetings', meetingId, 'preferences', uid);
-        const roleSnap = await getDoc(roleRef);
+        const preferenceRef = ref(
+            db,
+            `users/${uid}/meetings/${meetingId}/preferences`
+        );
+        const preferenceSnap = await get(preferenceRef);
 
-        if (!roleSnap.exists()) return { preferences: [] };
+        if (!preferenceSnap.exists()) return { preferences: [] };
 
-        return roleSnap.data();
+        return preferenceSnap.val();
     } catch (error) {
         console.error('Error fetching preferences:', error);
+        return false;
     }
 };
-
-// TODO: switch to per-user preference docs for easier rules
 
 /**
  * Saves the user's preferences if the meeting is in progress
  */
 export const savePreferences = async (preferences, meetingId, uid) => {
     try {
-        const prefRef = doc(db, 'meetings', meetingId, 'preferences', uid);
-
-        await runTransaction(db, async (tx) => {
-            const snap = await tx.get(prefRef);
-            if (snap.exists()) {
-                tx.update(prefRef, preferences);
-            } else {
-                tx.set(prefRef, preferences);
-            }
-        });
+        const prefRef = ref(
+            db,
+            `users/${uid}/meetings/${meetingId}/preferences`
+        );
+        await set(prefRef, preferences);
 
         return true;
     } catch (error) {
         console.error('Error saving preferences:', error);
+        return false;
+    }
+};
+
+/**
+ * Sets cancelled for user signed up.
+ */
+export const cancelEvent = async (meetingId, eventId, userId) => {
+    try {
+        const eventRef = ref(
+            db,
+            `users/${userId}/meetings/${meetingId}/events/${eventId}`
+        );
+        await update(eventRef, { cancelled: true });
+
+        return true;
+    } catch (error) {
+        console.error('Error cancelling event: ', error);
         return false;
     }
 };

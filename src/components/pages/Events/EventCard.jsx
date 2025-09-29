@@ -11,8 +11,8 @@ import './EventCard.css';
 export default function EventCard({ event, actions }) {
     const [moreInfo, setMoreInfo] = useState(false);
 
-    const startDateObj = event.startDate.toDate();
-    const endDateObj = event.endDate.toDate();
+    const startDateObj = new Date(event.startDate);
+    const endDateObj = new Date(event.endDate);
 
     const startDate = startDateObj.toLocaleDateString('en-US', {
         month: 'long',

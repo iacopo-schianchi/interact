@@ -1,29 +1,31 @@
-import { doc, getDoc } from 'firebase/firestore';
+import { ref, get } from 'firebase/database';
 import { db } from '../firebase';
 
-export const getUserRole = async (uid) => {
+export const getRoles = async () => {
     try {
-        const roleRef = doc(db, 'roles', 'ids');
-        const roleSnap = await getDoc(roleRef);
+        const roleRef = ref(db, 'roles');
+        const snapshot = await get(roleRef);
+        if (!snapshot.exists()) return false;
 
-        if (!roleSnap.exists()) return null;
+        const data = snapshot.val();
 
-        const data = roleSnap.data();
-        if (data.sponsor === uid) {
-            return { role: 'sponsor' };
-        }
-        if (data.officers.includes(uid)) {
-            return {
-                role: 'officer',
-                isPresident: data.president === uid,
-                isVicePresident: data.vicePresident === uid,
-            };
-        } else {
-            return {
-                role: 'member',
-            };
-        }
+        return data;
     } catch (error) {
         console.error('Error fetching user role:', error);
+        return false;
+    }
+};
+
+export const getUser = async (uid) => {
+    try {
+        const userRef = ref(db, `users/${uid}`);
+        const snapshot = await get(userRef);
+
+        if (!snapshot.exists()) return false;
+
+        return snapshot.val();
+    } catch (error) {
+        console.error('Error fetching user: ', error);
+        return false;
     }
 };

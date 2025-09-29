@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import Modal from '../../reusable/Modal/Modal';
+import Modal from '../../../reusable/Modal/Modal';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import Button from '../../reusable/Button/Button';
-import { useModal } from '../../../context/ModalContext';
+import Button from '../../../reusable/Button/Button';
+import { useModal } from '../../../../context/ModalContext';
 import './ReorderEventModal.css';
 
 export default function ReorderEventModal({

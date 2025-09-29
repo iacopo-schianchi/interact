@@ -12,17 +12,18 @@ export const MeetingProvider = ({ children }) => {
 
     async function fetchMeetings() {
         setLoading(true);
+        const roles = user.roles;
         try {
             if (user?.role == 'member') {
-                const lastMeeting = await getLastMeeting();
+                const lastMeeting = await getLastMeeting(roles);
                 setMeetings([lastMeeting]);
             } else if (user?.role == 'officer' || user?.role == 'admin') {
                 //TODO: fetch all meetings. Sort meeting state by date
-                const lastMeeting = await getLastMeeting();
+                const lastMeeting = await getLastMeeting(roles);
                 setMeetings([lastMeeting]);
             }
         } catch (err) {
-            console.log(err);
+            console.error(err);
             setError(err.message);
             setMeetings(null);
         } finally {
