@@ -32,21 +32,13 @@ export const getUser = async (uid) => {
 
 /**
  * Signs up user with uid and sets the substituted user
+ * NOTE: replaced user cannot be modified. "substitutingFor" is set for processing by officers when taking attendance.
  */
 export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
     try {
         const userRef = ref(
             db,
             `users/${uid}/meetings/${meetingId}/events/${eventId}`
-        );
-
-        console.log(
-            `Setting users/${uid}/meetings/${meetingId}/events/${eventId} to: `,
-            {
-                cancelled: false,
-                backup: false,
-                substituingFor: replacedUid,
-            }
         );
 
         await set(userRef, {
