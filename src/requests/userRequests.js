@@ -1,4 +1,4 @@
-import { ref, get } from 'firebase/database';
+import { ref, get, set } from 'firebase/database';
 import { db } from '../firebase';
 
 export const getRoles = async () => {
@@ -26,6 +26,38 @@ export const getUser = async (uid) => {
         return snapshot.val();
     } catch (error) {
         console.error('Error fetching user: ', error);
+        return false;
+    }
+};
+
+/**
+ * Signs up user with uid and sets the substituted user
+ */
+export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
+    try {
+        const userRef = ref(
+            db,
+            `users/${uid}/meetings/${meetingId}/events/${eventId}`
+        );
+
+        console.log(
+            `Setting users/${uid}/meetings/${meetingId}/events/${eventId} to: `,
+            {
+                cancelled: false,
+                backup: false,
+                substituingFor: replacedUid,
+            }
+        );
+
+        await set(userRef, {
+            cancelled: false,
+            backup: false,
+            substituingFor: replacedUid,
+        });
+
+        return true;
+    } catch (error) {
+        console.error('Error signing up: ', error);
         return false;
     }
 };

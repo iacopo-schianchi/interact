@@ -11,6 +11,7 @@ import ReorderEventModal from './modals/ReorderEventModal';
 import CancelModal from './modals/CancelModal';
 import NotifyModal from './modals/NotifyModal';
 import { useUser } from '../../../context/UserContext';
+import SignUpModal from './modals/SignUpModal';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
@@ -113,24 +114,38 @@ function YourEvents({ events, userEvents, meetingId }) {
 /**
  * Shows open events
  */
-function OpenEvents({ events, setMeetings }) {
-    function signUp(eventId) {
+function OpenEvents({ events }) {
+    const { openModal } = useModal();
+
+    function signUp(event) {
         // TODO: show modal to send message to officers, P/VP, sponsor
-        alert('Not implemented');
+        openModal(<SignUpModal event={event} />);
     }
 
     const renderedEvents = events
-        .filter(
-            (event) =>
-                // Is backup and spots open
-                (!event.backups.some(
+        .filter((event) => {
+            if (
+                event.participants.some(
+                    (participant) => participant.id === auth.currentUser.uid
+                )
+            ) {
+                return false;
+            }
+            if (
+                !event.backups.some(
                     (backups) => backups.id === auth.currentUser.uid
                 ) &&
-                    event.participants.length < event.totalSpots) ||
-                // Not backup, not enough backups to fill events
+                event.participants.length < event.totalSpots
+            ) {
+                return true;
+            }
+            if (
                 event.participants.length + event.backups.length <
-                    event.totalSpots
-        )
+                event.totalSpots
+            ) {
+                return true;
+            }
+        })
         .map((event) => (
             <EventCard
                 key={event.id}
@@ -145,7 +160,7 @@ function OpenEvents({ events, setMeetings }) {
                         text="Sign up"
                         bsIcon="person-plus"
                         type="dark"
-                        onClick={() => signUp(event.id)}
+                        onClick={() => signUp(event)}
                     />
                 }
             />

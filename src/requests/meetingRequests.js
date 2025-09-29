@@ -40,6 +40,8 @@ export const getLastMeeting = async (roles) => {
         meetingData[meetingId].events = meetingData[meetingId].events.map(
             (event) => ({
                 ...event,
+
+                // Add participants to event object
                 participants: usersArray
                     .filter(
                         ({ meetings }) =>
@@ -52,13 +54,8 @@ export const getLastMeeting = async (roles) => {
                         name: user.name,
                         officer: !!roles.officers[user.id],
                     })),
-            })
-        );
 
-        // Add backups to event object
-        meetingData[meetingId].events = meetingData[meetingId].events.map(
-            (event) => ({
-                ...event,
+                // Add backups to event object
                 backups: usersArray
                     .filter(
                         ({ meetings }) =>
@@ -71,6 +68,22 @@ export const getLastMeeting = async (roles) => {
                         name: user.name,
                         email: user.email,
                         officer: !!roles.officers[user.id],
+                    })),
+
+                // Add cancelled members to event object
+                cancelled: usersArray
+                    .filter(
+                        ({ meetings }) =>
+                            meetings?.[meetingId]?.events?.[event.id] &&
+                            meetings[meetingId].events[event.id].cancelled
+                    )
+                    .map((user) => ({
+                        id: user.id,
+                        name: user.name,
+                        email: user.email,
+                        cancelledDate:
+                            user?.meetings?.[meetingId]?.events?.[event.id]
+                                .cancelledDate,
                     })),
             })
         );
@@ -130,7 +143,7 @@ export const cancelEvent = async (meetingId, eventId, userId) => {
             db,
             `users/${userId}/meetings/${meetingId}/events/${eventId}`
         );
-        await update(eventRef, { cancelled: true });
+        await update(eventRef, { cancelled: true, cancelledDate: Date.now() });
 
         return true;
     } catch (error) {
