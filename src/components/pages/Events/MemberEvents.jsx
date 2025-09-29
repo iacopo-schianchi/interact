@@ -22,7 +22,6 @@ export default function MemberEvents() {
         const events = meetings[0].events;
 
         if (meetings[0].ended) {
-            // TODO: create actions components
             setPageContent(
                 <>
                     <h1 style={{ marginBottom: 20 }}>Your events</h1>
@@ -78,29 +77,35 @@ function YourEvents({ events, userEvents, meetingId }) {
         );
     }
 
+    const renderedEvents = events
+        .filter(
+            (event) =>
+                userEvents?.[event.id] &&
+                !userEvents[event.id].cancelled &&
+                !userEvents[event.id].backup
+        )
+        .map((event) => (
+            <EventCard
+                key={event.id}
+                event={event}
+                actions={
+                    <Button
+                        text="Cancel"
+                        bsIcon="dash-circle"
+                        type="dark"
+                        onClick={() => cancelEvent(event)}
+                    />
+                }
+            />
+        ));
+
     return (
         <div className="event-container">
-            {events
-                .filter(
-                    (event) =>
-                        userEvents?.[event.id] &&
-                        !userEvents[event.id].cancelled &&
-                        !userEvents[event.id].backup
-                )
-                .map((event) => (
-                    <EventCard
-                        key={event.id}
-                        event={event}
-                        actions={
-                            <Button
-                                text="Cancel"
-                                bsIcon="dash-circle"
-                                type="dark"
-                                onClick={() => cancelEvent(event)}
-                            />
-                        }
-                    />
-                ))}
+            {renderedEvents.length > 0 ? (
+                renderedEvents
+            ) : (
+                <p>You have no events.</p>
+            )}
         </div>
     );
 }
@@ -114,35 +119,40 @@ function OpenEvents({ events, setMeetings }) {
         alert('Not implemented');
     }
 
+    const renderedEvents = events
+        .filter(
+            (event) =>
+                !event.participants.some(
+                    (participant) => participant.id === auth.currentUser.uid
+                ) && event.participants.length < event.totalSpots
+        )
+        .map((event) => (
+            <EventCard
+                key={event.id}
+                event={{
+                    ...event,
+                    name: `${event.name} (${
+                        event.totalSpots - event.participants.length
+                    } open spot)`,
+                }}
+                actions={
+                    <Button
+                        text="Sign up"
+                        bsIcon="person-plus"
+                        type="dark"
+                        onClick={() => signUp(event.id)}
+                    />
+                }
+            />
+        ));
+
     return (
         <div className="event-container">
-            {events
-                .filter(
-                    (event) =>
-                        !event.participants.some(
-                            (participant) =>
-                                participant.id === auth.currentUser.uid
-                        ) && event.participants.length < event.totalSpots
-                )
-                .map((event) => (
-                    <EventCard
-                        key={event.id}
-                        event={{
-                            ...event,
-                            name: `${event.name} (${
-                                event.totalSpots - event.participants.length
-                            } open spot)`,
-                        }}
-                        actions={
-                            <Button
-                                text="Sign up"
-                                bsIcon="person-plus"
-                                type="dark"
-                                onClick={() => signUp(event.id)}
-                            />
-                        }
-                    />
-                ))}
+            {renderedEvents.length > 0 ? (
+                renderedEvents
+            ) : (
+                <p>No open events.</p>
+            )}
         </div>
     );
 }
