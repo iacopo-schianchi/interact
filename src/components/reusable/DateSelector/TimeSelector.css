@@ -1,0 +1,55 @@
+.timepicker {
+    display: flex;
+    align-items: center;
+    font-family: sans-serif;
+}
+
+.time-input {
+    width: 50px;
+    height: 50px;
+    text-align: center;
+    font-size: var(--medium-text-size);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    margin: 0 2px;
+}
+
+.colon {
+    font-size: 24px;
+    margin: 0 4px;
+}
+
+.period-toggle {
+    display: flex;
+    height: 50px;
+    gap: 5px;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-left: 6px;
+}
+
+.period-button:first-child {
+    border-bottom-left-radius: var(--small-radius);
+    border-bottom-right-radius: var(--small-radius);
+}
+
+.period-button:last-child {
+    border-top-left-radius: var(--small-radius);
+    border-top-right-radius: var(--small-radius);
+}
+
+.period-button {
+    width: 60px;
+    flex: 1;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: white;
+    font-size: var(--medium-text-size);
+    cursor: pointer;
+}
+
+.period-button.active {
+    background: rgb(from var(--accent-color) r g b / 20%);
+    border-color: var(--accent-color);
+    color: var(--header-color);
+}

@@ -1,8 +1,10 @@
 import { useMeeting } from '../../../context/MeetingContext';
+import { useModal } from '../../../context/ModalContext';
 import { useUser } from '../../../context/UserContext';
 import { auth } from '../../../firebase';
 import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
+import DateSelector from '../../reusable/DateSelector/DateSelector';
 import EventCard from './EventCard';
 import './Events.css';
 
@@ -21,12 +23,14 @@ export default function OfficerEvents() {
     if (!meetings) return <p>No meetings found</p>;
 
     return (
-        <div className="page">
+        <div className="page officer-events">
             <h1>Meetings</h1>
             <p>Add events under the meetings you want them to be visible in</p>
             {meetings.map((meeting) => (
                 <Meeting meeting={meeting} key={meeting.id} />
             ))}
+            <hr></hr>
+            <CreateMeeting />
         </div>
     );
 }
@@ -163,5 +167,43 @@ function Meeting({ meeting }) {
                 ))}
             </div>
         </div>
+    );
+}
+
+function CreateMeeting({}) {
+    const { setMeetings } = useMeeting();
+    const { openModal } = useModal();
+
+    function addMeeting() {
+        //TODO: show date selector modal
+        const now = new Date();
+        const today = now.getDay();
+
+        let daysUntilTuesday = (2 - today + 7) % 7;
+        if (daysUntilTuesday === 0) {
+            daysUntilTuesday = 7;
+        }
+
+        const nextTuesday = new Date(now);
+        nextTuesday.setDate(now.getDate() + daysUntilTuesday);
+        nextTuesday.setHours(15, 20, 0, 0);
+        openModal(
+            <DateSelector
+                title="Select a meeting date"
+                onSelected={(date) => {
+                    console.log(date.toLocaleString());
+                }}
+                defaultDate={nextTuesday}
+            />
+        );
+    }
+
+    return (
+        <Button
+            onClick={addMeeting}
+            type="dark"
+            bsIcon="plus"
+            text="Add meeting"
+        />
     );
 }
