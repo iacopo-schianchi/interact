@@ -96,6 +96,88 @@ export const getLastMeeting = async (roles) => {
     }
 };
 
+export const getAllMeetings = async (roles) => {
+    try {
+        const meetingRef = ref(db, 'meetings');
+        const meetingSnap = await get(meetingRef);
+
+        if (!meetingSnap.exists()) return [];
+
+        let meetingsData = meetingSnap.val();
+
+        // get user data to add participant list to meeting object
+        const userRef = ref(db, `users`);
+        const userSnapshot = await get(userRef);
+        const users = userSnapshot.exists() ? userSnapshot.val() : {};
+        const usersArray = mapToArray(users);
+
+        meetingsData = mapToArray(meetingsData);
+        meetingsData = meetingsData.map((meeting) => ({
+            ...meeting,
+            events: mapToArray(meeting.events),
+        }));
+
+        for (const meetingData of meetingsData) {
+            const meetingId = meetingData.id;
+            console.log(meetingId);
+            meetingData.events = meetingData.events.map((event) => ({
+                ...event,
+
+                // Add participants to event object
+                participants: usersArray
+                    .filter(
+                        ({ meetings }) =>
+                            meetings?.[meetingId]?.events?.[event.id] &&
+                            !meetings[meetingId].events[event.id].cancelled &&
+                            !meetings[meetingId].events[event.id].backup
+                    )
+                    .map((user) => ({
+                        id: user.id,
+                        name: user.name,
+                        officer: !!roles.officers[user.id],
+                    })),
+
+                // Add backups to event object
+                backups: usersArray
+                    .filter(
+                        ({ meetings }) =>
+                            meetings?.[meetingId]?.events?.[event.id] &&
+                            !meetings[meetingId].events[event.id].cancelled &&
+                            meetings[meetingId].events[event.id].backup
+                    )
+                    .map((user) => ({
+                        id: user.id,
+                        name: user.name,
+                        email: user.email,
+                        officer: !!roles.officers[user.id],
+                    })),
+
+                // Add cancelled members to event object
+                cancelled: usersArray
+                    .filter(
+                        ({ meetings }) =>
+                            meetings?.[meetingId]?.events?.[event.id] &&
+                            meetings[meetingId].events[event.id].cancelled
+                    )
+                    .map((user) => ({
+                        id: user.id,
+                        name: user.name,
+                        email: user.email,
+                        cancelledDate:
+                            user?.meetings?.[meetingId]?.events?.[event.id]
+                                .cancelledDate,
+                    })),
+            }));
+        }
+
+        console.log('Meeting events: ', meetingsData);
+        return meetingsData;
+    } catch (error) {
+        console.error('Error fetching user role:', error);
+        return false;
+    }
+};
+
 /**
  * Gets the user's preferences for a meeting
  */

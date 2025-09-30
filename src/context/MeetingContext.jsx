@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useUser } from './UserContext';
-import { getLastMeeting } from '../requests/meetingRequests';
+import { getAllMeetings, getLastMeeting } from '../requests/meetingRequests';
 
 const MeetingContext = createContext();
 
@@ -19,8 +19,9 @@ export const MeetingProvider = ({ children }) => {
                 setMeetings([lastMeeting]);
             } else if (user?.role == 'officer' || user?.role == 'admin') {
                 //TODO: fetch all meetings. Sort meeting state by date
-                const lastMeeting = await getLastMeeting(roles);
-                setMeetings([lastMeeting]);
+                const meetings = await getAllMeetings(roles);
+                console.log(meetings);
+                setMeetings(meetings);
             }
         } catch (err) {
             console.error(err);
