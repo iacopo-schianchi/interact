@@ -61,7 +61,7 @@ export default function MemberEvents() {
 /**
  * Shows events signed up
  *
- * TODO: show cancelled and backup events
+ * TODO: show cancelled events
  */
 function YourEvents({ events, userEvents, meetingId }) {
     const { openModal, closeModal } = useModal();
@@ -72,7 +72,6 @@ function YourEvents({ events, userEvents, meetingId }) {
     }
 
     function cancelEvent(event) {
-        // TODO: cancel; show modal and set cancelled to true if < 48 hrs till event. Remove from event list if >= 48 hrs left
         openModal(
             <CancelModal event={event} onConfirm={() => onCancel(event)} />
         );
