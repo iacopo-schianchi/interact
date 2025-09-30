@@ -1,4 +1,4 @@
-import { ref, get, set } from 'firebase/database';
+import { ref, get, set, remove } from 'firebase/database';
 import { db } from '../firebase';
 
 export const getRoles = async () => {
@@ -50,6 +50,22 @@ export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
         return true;
     } catch (error) {
         console.error('Error signing up: ', error);
+        return false;
+    }
+};
+
+export const removeOfficer = async (meetingId, eventId, uid) => {
+    try {
+        const userRef = ref(
+            db,
+            `users/${uid}/meetings/${meetingId}/events/${eventId}`
+        );
+
+        await remove(userRef);
+
+        return true;
+    } catch (error) {
+        console.error('Error removing officer: ', error);
         return false;
     }
 };

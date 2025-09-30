@@ -1,6 +1,7 @@
 import { useMeeting } from '../../../context/MeetingContext';
 import { useUser } from '../../../context/UserContext';
 import { auth } from '../../../firebase';
+import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
 import EventCard from './EventCard';
 import './Events.css';
@@ -31,6 +32,9 @@ export default function OfficerEvents() {
 }
 
 function Meeting({ meeting }) {
+    const { meetings, setMeetings } = useMeeting();
+    const { user, setUser } = useUser();
+
     const dateObject = new Date(meeting.date);
     const meetingString = dateObject.toLocaleString('en-US', {
         month: 'long',
@@ -38,6 +42,93 @@ function Meeting({ meeting }) {
         hour: '2-digit',
         minute: '2-digit',
     });
+
+    async function attend(event) {
+        // add event to officer events list
+        await signUpForEvent(meeting.id, event.id, auth.currentUser.uid, null);
+
+        // add event to officer participation list in cache
+        setUser((prevUser) => ({
+            ...prevUser,
+            meetings: {
+                ...prevUser.meetings,
+                [meeting.id]: {
+                    ...prevUser.meetings[meeting.id],
+                    events: {
+                        ...prevUser.meetings[meeting.id].events,
+                        [event.id]: { backup: false, cancelled: false },
+                    },
+                },
+            },
+        }));
+
+        // add officer to participant list in cache
+        setMeetings((prevMeetings) =>
+            prevMeetings.map((pm) => {
+                if (pm.id !== meeting.id) return pm;
+                return {
+                    ...pm,
+                    events: pm.events.map((e) => {
+                        if (e.id !== event.id) return e;
+                        return {
+                            ...e,
+                            participants: e.participants.map((p) =>
+                                p.id === user.id
+                                    ? {
+                                          ...p,
+                                          name: auth.currentUser.displayName,
+                                          officer: true,
+                                      }
+                                    : p
+                            ),
+                        };
+                    }),
+                };
+            })
+        );
+    }
+
+    async function cancel(event) {
+        // removes in db
+        await removeOfficer(meeting.id, event.id, auth.currentUser.uid);
+
+        // remove event from officer participation list in cache
+        setUser((prevUser) => {
+            const prevMeetings = prevUser.meetings || {};
+            const meetingEntry = prevMeetings[meeting.id] || {};
+            const events = { ...(meetingEntry.events || {}) };
+            delete events[event.id];
+            return {
+                ...prevUser,
+                meetings: {
+                    ...prevMeetings,
+                    [meeting.id]: {
+                        ...meetingEntry,
+                        events,
+                    },
+                },
+            };
+        });
+
+        // remove officer from participant list in cache
+        setMeetings((prevMeetings) =>
+            prevMeetings.map((pm) => {
+                if (pm.id !== meeting.id) return pm;
+                return {
+                    ...pm,
+                    events: pm.events.map((e) => {
+                        if (e.id !== event.id) return e;
+                        return {
+                            ...e,
+                            participants: e.participants.filter(
+                                (p) => p.id !== auth.currentUser.uid
+                            ),
+                        };
+                    }),
+                };
+            })
+        );
+    }
 
     // TODO: editable event cards
 
@@ -50,12 +141,23 @@ function Meeting({ meeting }) {
                         key={event.id}
                         event={event}
                         actions={
-                            <Button
-                                text="Cancel"
-                                bsIcon="dash-circle"
-                                type="dark"
-                                onClick={() => cancelEvent(event)}
-                            />
+                            event.participants.find(
+                                (p) => p.id == auth.currentUser.uid
+                            ) ? (
+                                <Button
+                                    text="Don't attend"
+                                    bsIcon="dash-circle"
+                                    type="dark"
+                                    onClick={() => cancel(event)}
+                                />
+                            ) : (
+                                <Button
+                                    text="Attend"
+                                    bsIcon="circle"
+                                    type="outline"
+                                    onClick={() => attend(event)}
+                                />
+                            )
                         }
                     />
                 ))}
