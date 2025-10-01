@@ -262,3 +262,19 @@ export const createMeeting = async (meetingDate, newUUID) => {
         return false;
     }
 };
+
+/**
+ * Create a new event
+ */
+export const createEvent = async (meetingId, eventData, eventUUID) => {
+    try {
+        const eventRef = ref(db, `meetings/${meetingId}/events/${eventUUID}`);
+
+        await set(eventRef, eventData);
+
+        return true;
+    } catch (error) {
+        console.error('Error creating event: ', error);
+        return false;
+    }
+};

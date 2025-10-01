@@ -14,14 +14,22 @@ export default function DateSelector({
     onSelected,
     defaultDate = new Date(),
     selectTime = true,
+    alwaysClose = true,
     minDate,
+    onClose,
 }) {
     const { closeModal } = useModal();
     const [selectedDate, setSelectedDate] = useState(defaultDate);
 
     function handleSelected() {
         onSelected?.(selectedDate);
-        closeModal();
+        const closeAction = onClose ?? closeModal;
+        closeAction();
+    }
+
+    function handleClose() {
+        const action = onClose ?? closeModal;
+        action();
     }
 
     const saveButton = (
@@ -29,7 +37,12 @@ export default function DateSelector({
     );
 
     return (
-        <Modal title={title} actions={saveButton}>
+        <Modal
+            title={title}
+            actions={saveButton}
+            onClose={handleClose}
+            alwaysClose={alwaysClose}
+        >
             <div className="date-picker-container">
                 <Calendar
                     selectedDate={selectedDate}

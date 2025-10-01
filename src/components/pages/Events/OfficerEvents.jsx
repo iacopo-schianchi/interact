@@ -9,6 +9,7 @@ import DateSelector from '../../reusable/DateSelector/DateSelector';
 import EventCard from './EventCard';
 import { v4 as uuidv4 } from 'uuid';
 import './Events.css';
+import AddEventModal from './modals/AddEventModal';
 
 export default function OfficerEvents() {
     const {
@@ -42,6 +43,7 @@ export default function OfficerEvents() {
 function Meeting({ meeting }) {
     const { meetings, setMeetings } = useMeeting();
     const { user, setUser } = useUser();
+    const { openModal, closeModal } = useModal();
 
     const dateObject = new Date(meeting.date);
     const meetingString = dateObject.toLocaleString('en-US', {
@@ -138,6 +140,10 @@ function Meeting({ meeting }) {
         );
     }
 
+    function addEvent() {
+        openModal(<AddEventModal meetingId={meeting.id} />);
+    }
+
     // TODO: editable event cards
 
     return (
@@ -169,6 +175,13 @@ function Meeting({ meeting }) {
                         }
                     />
                 ))}
+                <Button
+                    text="Add event"
+                    bsIcon="plus"
+                    type="outline"
+                    onClick={addEvent}
+                    customStyles={{ width: 'fit-content' }}
+                />
             </div>
         </div>
     );

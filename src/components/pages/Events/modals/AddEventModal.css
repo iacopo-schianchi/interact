@@ -1,0 +1,33 @@
+.add-meeting-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-height: 65vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.add-meeting-container .input-row {
+    display: flex;
+    gap: 12px;
+}
+
+.input-button {
+    color: #888888;
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    border-radius: var(--medium-radius);
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--border-color);
+    resize: vertical;
+    max-height: 100px;
+    min-height: 16px;
+    background-color: transparent;
+    cursor: pointer;
+}
+
+.input-button.selected {
+    color: var(--header-color);
+}

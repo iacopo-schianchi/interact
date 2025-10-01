@@ -6,18 +6,31 @@ export default function Modal({
     children,
     actions,
     onClose,
+    closeByClickingOverlay = true,
+    alwaysClose = true,
     cancellable = true,
 }) {
     const { closeModal } = useModal();
 
     function handleClose() {
         if (!cancellable) return;
-        closeModal();
-        onClose?.();
+        if (onClose && !alwaysClose) {
+            onClose();
+        } else if (onClose && alwaysClose) {
+            closeModal();
+            onClose();
+        } else {
+            closeModal();
+        }
     }
 
     return (
-        <div className="modal-overlay" onClick={handleClose}>
+        <div
+            className="modal-overlay"
+            onClick={() => {
+                if (closeByClickingOverlay) handleClose();
+            }}
+        >
             <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <header className="modal-header">
                     <h2>{title}</h2>
