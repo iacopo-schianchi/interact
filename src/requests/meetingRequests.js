@@ -197,7 +197,23 @@ export const deleteMeeting = async (meetingId) => {
 
         return true;
     } catch (error) {
-        console.error('Error deleeting meeting:', error);
+        console.error('Error deleting meeting:', error);
+        return false;
+    }
+};
+
+/**
+ * Changes a meeting's date
+ */
+export const editMeetingDate = async (meetingId, newDate) => {
+    try {
+        const meetingRef = ref(db, `meetings/${meetingId}/date`);
+
+        set(meetingRef, newDate);
+
+        return true;
+    } catch (error) {
+        console.error('Error changeing meeting date:', error);
         return false;
     }
 };

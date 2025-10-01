@@ -5,6 +5,7 @@ import { auth } from '../../../firebase';
 import {
     createMeeting,
     deleteMeeting,
+    editMeetingDate,
 } from '../../../requests/meetingRequests';
 import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
@@ -32,15 +33,19 @@ export default function OfficerEvents() {
         <div className="page officer-events">
             <h1>Meetings</h1>
             <p>Add events under the meetings you want them to be visible in</p>
-            {meetings?.map((meeting) => (
-                <Meeting meeting={meeting} key={meeting.id} />
+            {meetings?.map((meeting, i) => (
+                <Meeting
+                    meeting={meeting}
+                    lastMeetingDate={i === 0 ? null : meetings[i - 1].date}
+                    key={meeting.id}
+                />
             ))}
             <CreateMeeting />
         </div>
     );
 }
 
-function Meeting({ meeting }) {
+function Meeting({ meeting, lastMeetingDate }) {
     const { meetings, setMeetings } = useMeeting();
     const { user, setUser } = useUser();
     const { openModal, closeModal } = useModal();
@@ -158,13 +163,38 @@ function Meeting({ meeting }) {
         );
     }
 
+    function changeMeetingDate() {
+        openModal(
+            <DateSelector
+                title="Choose a new date"
+                defaultDate={new Date(meeting.date)}
+                minDate={lastMeetingDate ? new Date(lastMeetingDate) : null}
+                onSelected={async (newDate) => {
+                    await editMeetingDate(meeting.id, newDate.getTime());
+                    setMeetings((prevMeetings) =>
+                        prevMeetings.map((pm) =>
+                            pm.id === meeting.id
+                                ? { ...pm, date: newDate.getTime() }
+                                : pm
+                        )
+                    );
+                }}
+            />
+        );
+    }
+
     // TODO: editable event cards
 
     return (
         <div className="meeting-container">
             <h3>{meetingString}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                <Button text="Change date" bsIcon="calendar" type="outline" />
+                <Button
+                    text="Change date"
+                    bsIcon="calendar"
+                    type="outline"
+                    onClick={changeMeetingDate}
+                />
                 <Button
                     text="Delete meeting"
                     bsIcon="trash"
