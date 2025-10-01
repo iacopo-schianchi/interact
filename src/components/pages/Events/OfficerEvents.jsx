@@ -161,6 +161,15 @@ function Meeting({ meeting, lastMeetingDate }) {
         setMeetings((prevMeetings) =>
             prevMeetings.filter((pm) => pm.id !== meeting.id)
         );
+
+        setUser((prevUser) => {
+            const { [meeting.id]: _, ...rest } = prevUser.meetings;
+            console.log(meeting.id, rest);
+            return {
+                ...prevUser,
+                meetings: rest,
+            };
+        });
     }
 
     function changeMeetingDate() {
@@ -254,6 +263,8 @@ function CreateMeeting() {
     const { meetings, setMeetings } = useMeeting();
     const { user, setUser } = useUser();
     const { openModal } = useModal();
+
+    console.log(user);
 
     function addMeeting() {
         const lastMeeting = meetings[meetings.length - 1]
