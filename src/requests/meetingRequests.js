@@ -34,6 +34,11 @@ export const getLastMeeting = async (roles) => {
 
         const meetingData = snapshot.val();
         const meetingId = Object.keys(meetingData)[0];
+
+        if (!meetingData[meetingId]?.events) {
+            return { id: meetingId, ...meetingData[meetingId] };
+        }
+
         meetingData[meetingId]['events'] = mapToArray(
             meetingData[meetingId]['events']
         );
@@ -114,12 +119,15 @@ export const getAllMeetings = async (roles) => {
         meetingsData = mapToArray(meetingsData);
         meetingsData = meetingsData.map((meeting) => ({
             ...meeting,
-            events: mapToArray(meeting.events),
+            events: meeting?.events ? mapToArray(meeting.events) : [],
         }));
 
         for (const meetingData of meetingsData) {
             const meetingId = meetingData.id;
-            console.log(meetingId);
+            console.log(meetingData.events);
+            if (!meetingData.events) {
+                continue;
+            }
             meetingData.events = meetingData.events.map((event) => ({
                 ...event,
 
@@ -170,7 +178,8 @@ export const getAllMeetings = async (roles) => {
             }));
         }
 
-        console.log('Meeting events: ', meetingsData);
+        meetingsData.sort((a, b) => a.date - b.date);
+
         return meetingsData;
     } catch (error) {
         console.error('Error fetching user role:', error);
@@ -230,6 +239,26 @@ export const cancelEvent = async (meetingId, eventId, userId) => {
         return true;
     } catch (error) {
         console.error('Error cancelling event: ', error);
+        return false;
+    }
+};
+
+/**
+ * Creates a new meeting
+ */
+export const createMeeting = async (meetingDate, newUUID) => {
+    try {
+        const meetingRef = ref(db, `meetings/${newUUID}`);
+
+        await set(meetingRef, {
+            date: meetingDate,
+            ended: false,
+            events: {},
+        });
+
+        return true;
+    } catch (error) {
+        console.error('Error creating meeting: ', error);
         return false;
     }
 };

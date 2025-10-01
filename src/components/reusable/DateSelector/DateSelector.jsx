@@ -14,6 +14,7 @@ export default function DateSelector({
     onSelected,
     defaultDate = new Date(),
     selectTime = true,
+    minDate,
 }) {
     const { closeModal } = useModal();
     const [selectedDate, setSelectedDate] = useState(defaultDate);
@@ -33,6 +34,7 @@ export default function DateSelector({
                 <Calendar
                     selectedDate={selectedDate}
                     setSelectedDate={setSelectedDate}
+                    minDate={minDate}
                 />
                 {selectTime && (
                     <TimeSelector

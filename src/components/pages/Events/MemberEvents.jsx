@@ -26,16 +26,22 @@ export default function MemberEvents() {
             setPageContent(
                 <>
                     <h1 style={{ marginBottom: 20 }}>Your events</h1>
-                    <YourEvents
-                        events={events}
-                        userEvents={user.meetings[meetings[0].id].events}
-                        setMeetings={setMeetings}
-                        meetingId={meetings[0].id}
-                    />
+                    {(events?.length ?? 0) > 0 ? (
+                        <YourEvents
+                            events={events}
+                            userEvents={user.meetings[meetings[0].id].events}
+                            setMeetings={setMeetings}
+                            meetingId={meetings[0].id}
+                        />
+                    ) : (
+                        <p>No events for this meeting</p>
+                    )}
                     <h1 style={{ marginBottom: 20, marginTop: 40 }}>
                         Open events
                     </h1>
-                    <OpenEvents events={events} setMeetings={setMeetings} />
+                    {(events?.length ?? 0) > 0 && (
+                        <OpenEvents events={events} setMeetings={setMeetings} />
+                    )}
                 </>
             );
             return;
@@ -43,7 +49,11 @@ export default function MemberEvents() {
         setPageContent(
             <>
                 <h1 style={{ marginBottom: 20 }}>Choose your events</h1>
-                <WeeklyEvents events={events} setMeetings={setMeetings} />
+                {(events?.length ?? 0) > 0 ? (
+                    <WeeklyEvents events={events} setMeetings={setMeetings} />
+                ) : (
+                    <p>No events for this meeting</p>
+                )}
             </>
         );
         // TODO: show in-meeting events

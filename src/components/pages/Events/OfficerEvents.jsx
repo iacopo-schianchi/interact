@@ -2,10 +2,12 @@ import { useMeeting } from '../../../context/MeetingContext';
 import { useModal } from '../../../context/ModalContext';
 import { useUser } from '../../../context/UserContext';
 import { auth } from '../../../firebase';
+import { createMeeting } from '../../../requests/meetingRequests';
 import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
 import DateSelector from '../../reusable/DateSelector/DateSelector';
 import EventCard from './EventCard';
+import { v4 as uuidv4 } from 'uuid';
 import './Events.css';
 
 export default function OfficerEvents() {
@@ -22,11 +24,13 @@ export default function OfficerEvents() {
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;
 
+    console.log(meetings);
+
     return (
         <div className="page officer-events">
             <h1>Meetings</h1>
             <p>Add events under the meetings you want them to be visible in</p>
-            {meetings.map((meeting) => (
+            {meetings?.map((meeting) => (
                 <Meeting meeting={meeting} key={meeting.id} />
             ))}
             <hr></hr>
@@ -171,29 +175,51 @@ function Meeting({ meeting }) {
 }
 
 function CreateMeeting({}) {
-    const { setMeetings } = useMeeting();
+    const { meetings, setMeetings } = useMeeting();
     const { openModal } = useModal();
 
     function addMeeting() {
         //TODO: show date selector modal
-        const now = new Date();
-        const today = now.getDay();
+        const lastMeeting = meetings[meetings.length - 1]
+            ? new Date(meetings[meetings.length - 1].date)
+            : new Date();
+        const today = lastMeeting.getDay();
 
         let daysUntilTuesday = (2 - today + 7) % 7;
         if (daysUntilTuesday === 0) {
             daysUntilTuesday = 7;
         }
 
-        const nextTuesday = new Date(now);
-        nextTuesday.setDate(now.getDate() + daysUntilTuesday);
+        const nextTuesday = new Date(lastMeeting);
+        nextTuesday.setDate(lastMeeting.getDate() + daysUntilTuesday);
         nextTuesday.setHours(15, 20, 0, 0);
         openModal(
             <DateSelector
                 title="Select a meeting date"
-                onSelected={(date) => {
-                    console.log(date.toLocaleString());
+                onSelected={async (date) => {
+                    const newUUID = uuidv4();
+                    const success = await createMeeting(
+                        date.getTime(),
+                        newUUID
+                    );
+
+                    if (!success) {
+                        alert('An error occurred while creating this meeting'); // TODO: error modals
+                        return;
+                    }
+
+                    setMeetings((prev) => [
+                        ...prev,
+                        {
+                            id: newUUID,
+                            date: date.getTime(),
+                            ended: false,
+                            events: [],
+                        },
+                    ]);
                 }}
                 defaultDate={nextTuesday}
+                minDate={lastMeeting}
             />
         );
     }
