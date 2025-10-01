@@ -5,14 +5,21 @@ import './AddEventModal.css';
 import Button from '../../../reusable/Button/Button';
 import DateSelector from '../../../reusable/DateSelector/DateSelector';
 import TimeSelector from '../../../reusable/DateSelector/TimeSelector';
-import { createEvent } from '../../../../requests/meetingRequests';
+import {
+    createEvent,
+    deleteEvent,
+    editEvent,
+} from '../../../../requests/meetingRequests';
 import { v4 as uuidv4 } from 'uuid';
 import { useModal } from '../../../../context/ModalContext';
 import { useMeeting } from '../../../../context/MeetingContext';
+import { useUser } from '../../../../context/UserContext';
 
-export default function AddEventModal({ meetingId }) {
+export default function AddEventModal({ meetingId, event = null }) {
     const [selectingDate, setSelectingDate] = useState(false);
-    const defaultValues = {
+
+    // edit event if != null
+    let defaultValues = {
         name: '',
         totalSpots: '',
         description: '',
@@ -22,9 +29,21 @@ export default function AddEventModal({ meetingId }) {
         startDate: null,
         endDate: null,
     };
+
+    if (event != null) {
+        defaultValues = {
+            ...event,
+            totalSpots: String(event.totalSpots),
+            eventCount: String(event.eventCount),
+            startDate: new Date(event.startDate),
+            endDate: new Date(event.endDate),
+        };
+    }
+
     const [eventData, setEventData] = useState(defaultValues);
     const { closeModal } = useModal();
-    const { meetings, setMeetings } = useMeeting();
+    const { setMeetings } = useMeeting();
+    const { setUser } = useUser();
 
     function onDateSelected(date) {
         handleChange('startDate', date);
@@ -66,30 +85,58 @@ export default function AddEventModal({ meetingId }) {
             endDate: eventData.endDate.getTime(),
         };
 
-        const eventUUID = uuidv4();
-        await createEvent(meetingId, formattedEventData, eventUUID);
+        if (event) {
+            await editEvent(meetingId, formattedEventData, event.id);
 
-        // Add to meeting cache
-        const cacheEventData = {
-            ...formattedEventData,
-            id: eventUUID,
-            participants: [],
-            cancelled: [],
-            backups: [],
-        };
+            // Change meeting cache
+            const cacheEventData = {
+                ...formattedEventData,
+                id: event.id,
+                participants: event.participants,
+                cancelled: event.cancelled,
+                backups: event.backups,
+            };
 
-        setMeetings((prevMeetings) =>
-            prevMeetings.map((pm) =>
-                pm.id === meetingId
-                    ? {
-                          ...pm,
-                          events: [...pm.events, cacheEventData].sort(
-                              (a, b) => a.startDate - b.startDate
-                          ),
-                      }
-                    : pm
-            )
-        );
+            setMeetings((prevMeetings) =>
+                prevMeetings.map((pm) =>
+                    pm.id === meetingId
+                        ? {
+                              ...pm,
+                              events: pm.events
+                                  .map((e) =>
+                                      e.id === event.id ? cacheEventData : e
+                                  )
+                                  .sort((a, b) => a.startDate - b.startDate),
+                          }
+                        : pm
+                )
+            );
+        } else {
+            const eventUUID = uuidv4();
+            await createEvent(meetingId, formattedEventData, eventUUID);
+
+            // Add to meeting cache
+            const cacheEventData = {
+                ...formattedEventData,
+                id: eventUUID,
+                participants: [],
+                cancelled: [],
+                backups: [],
+            };
+
+            setMeetings((prevMeetings) =>
+                prevMeetings.map((pm) =>
+                    pm.id === meetingId
+                        ? {
+                              ...pm,
+                              events: [...pm.events, cacheEventData].sort(
+                                  (a, b) => a.startDate - b.startDate
+                              ),
+                          }
+                        : pm
+                )
+            );
+        }
 
         closeModal();
     }
@@ -122,12 +169,64 @@ export default function AddEventModal({ meetingId }) {
         );
     }
 
+    async function onDelete() {
+        if (event) {
+            await deleteEvent(meetingId, event.id);
+
+            // remove from meetings
+            setMeetings((prevMeetings) =>
+                prevMeetings.map((pm) =>
+                    pm.id === meetingId
+                        ? {
+                              ...pm,
+                              events: pm.events.filter(
+                                  (e) => e.id !== event.id
+                              ),
+                          }
+                        : pm
+                )
+            );
+
+            // remove from user
+            setUser((prevUser) => {
+                const prevMeetings = prevUser.meetings || {};
+                const meetingEntry = prevMeetings[meetingId] || {};
+                const events = { ...(meetingEntry.events || {}) };
+                delete events[event.id];
+                return {
+                    ...prevUser,
+                    meetings: {
+                        ...prevMeetings,
+                        [meetingId]: {
+                            ...meetingEntry,
+                            events,
+                        },
+                    },
+                };
+            });
+        }
+        closeModal();
+        return;
+    }
+
     const saveButton = <Button text="Save" onClick={onAdd} type="accent" />;
+    const deleteButton = (
+        <Button
+            text="Delete"
+            onClick={onDelete}
+            type="outline"
+            bsIcon="trash"
+        />
+    );
 
     return (
         <Modal
             title="Add event"
-            actions={saveButton}
+            actions={
+                <>
+                    {saveButton} {deleteButton}
+                </>
+            }
             closeByClickingOverlay={false}
         >
             <div className="add-meeting-container">

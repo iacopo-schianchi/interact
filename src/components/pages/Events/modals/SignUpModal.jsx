@@ -90,8 +90,6 @@ Click this link to sign up: [TODO: add link]`;
         <Button text="Sign up" type="accent" onClick={handleSignUp} />
     );
 
-    console.log(subId);
-
     return (
         <Modal
             title="Who are you replacing?"

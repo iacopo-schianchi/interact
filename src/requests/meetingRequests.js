@@ -6,6 +6,7 @@ import {
     limitToLast,
     set,
     update,
+    remove,
 } from 'firebase/database';
 import { db } from '../firebase';
 import { mapToArray } from '../utils/helpers';
@@ -93,7 +94,6 @@ export const getLastMeeting = async (roles) => {
             })
         );
 
-        console.log('Meeting events: ', meetingData[meetingId]['events']);
         return { id: meetingId, ...meetingData[meetingId] };
     } catch (error) {
         console.error('Error fetching user role:', error);
@@ -124,7 +124,6 @@ export const getAllMeetings = async (roles) => {
 
         for (const meetingData of meetingsData) {
             const meetingId = meetingData.id;
-            console.log(meetingData.events);
             if (!meetingData.events) {
                 continue;
             }
@@ -275,6 +274,38 @@ export const createEvent = async (meetingId, eventData, eventUUID) => {
         return true;
     } catch (error) {
         console.error('Error creating event: ', error);
+        return false;
+    }
+};
+
+/**
+ * Edits existing event
+ */
+export const editEvent = async (meetingId, eventData, eventId) => {
+    try {
+        const eventRef = ref(db, `meetings/${meetingId}/events/${eventId}`);
+
+        await update(eventRef, eventData);
+
+        return true;
+    } catch (error) {
+        console.error('Error editing event: ', error);
+        return false;
+    }
+};
+
+/**
+ * Deletes an event
+ */
+export const deleteEvent = async (meetingId, eventId) => {
+    try {
+        const eventRef = ref(db, `meetings/${meetingId}/events/${eventId}`);
+
+        await remove(eventRef);
+
+        return true;
+    } catch (error) {
+        console.error('Error deleting event: ', error);
         return false;
     }
 };

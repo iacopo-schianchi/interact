@@ -20,7 +20,6 @@ export const MeetingProvider = ({ children }) => {
             } else if (user?.role == 'officer' || user?.role == 'admin') {
                 //TODO: fetch all meetings. Sort meeting state by date
                 const meetings = await getAllMeetings(roles);
-                console.log(meetings);
                 setMeetings(meetings);
             }
         } catch (err) {

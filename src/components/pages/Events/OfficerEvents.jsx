@@ -25,8 +25,6 @@ export default function OfficerEvents() {
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;
 
-    console.log(meetings);
-
     return (
         <div className="page officer-events">
             <h1>Meetings</h1>
@@ -34,7 +32,6 @@ export default function OfficerEvents() {
             {meetings?.map((meeting) => (
                 <Meeting meeting={meeting} key={meeting.id} />
             ))}
-            <hr></hr>
             <CreateMeeting />
         </div>
     );
@@ -144,34 +141,50 @@ function Meeting({ meeting }) {
         openModal(<AddEventModal meetingId={meeting.id} />);
     }
 
+    function editEvent(event) {
+        openModal(<AddEventModal meetingId={meeting.id} event={event} />);
+    }
+
     // TODO: editable event cards
 
     return (
         <div className="meeting-container">
             <h3>{meetingString}</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+                <Button text="Change date" bsIcon="calendar" type="outline" />
+                <Button text="Delete meeting" bsIcon="trash" type="accent" />
+            </div>
             <div className="event-container">
                 {meeting.events.map((event) => (
                     <EventCard
                         key={event.id}
                         event={event}
                         actions={
-                            event.participants.find(
-                                (p) => p.id == auth.currentUser.uid
-                            ) ? (
+                            <>
+                                {event.participants.find(
+                                    (p) => p.id == auth.currentUser.uid
+                                ) ? (
+                                    <Button
+                                        text="Don't attend"
+                                        bsIcon="dash-circle"
+                                        type="dark"
+                                        onClick={() => cancel(event)}
+                                    />
+                                ) : (
+                                    <Button
+                                        text="Attend"
+                                        bsIcon="circle"
+                                        type="outline"
+                                        onClick={() => attend(event)}
+                                    />
+                                )}
                                 <Button
-                                    text="Don't attend"
-                                    bsIcon="dash-circle"
-                                    type="dark"
-                                    onClick={() => cancel(event)}
-                                />
-                            ) : (
-                                <Button
-                                    text="Attend"
-                                    bsIcon="circle"
+                                    text="Edit"
+                                    bsIcon="pencil-square"
                                     type="outline"
-                                    onClick={() => attend(event)}
+                                    onClick={() => editEvent(event)}
                                 />
-                            )
+                            </>
                         }
                     />
                 ))}
@@ -182,17 +195,19 @@ function Meeting({ meeting }) {
                     onClick={addEvent}
                     customStyles={{ width: 'fit-content' }}
                 />
+
+                <hr></hr>
             </div>
         </div>
     );
 }
 
-function CreateMeeting({}) {
+function CreateMeeting() {
     const { meetings, setMeetings } = useMeeting();
+    const { user, setUser } = useUser();
     const { openModal } = useModal();
 
     function addMeeting() {
-        //TODO: show date selector modal
         const lastMeeting = meetings[meetings.length - 1]
             ? new Date(meetings[meetings.length - 1].date)
             : new Date();
@@ -217,7 +232,7 @@ function CreateMeeting({}) {
                     );
 
                     if (!success) {
-                        alert('An error occurred while creating this meeting'); // TODO: error modals
+                        alert('An error occurred while creating this meeting'); // TODO: error toasts
                         return;
                     }
 
@@ -230,6 +245,17 @@ function CreateMeeting({}) {
                             events: [],
                         },
                     ]);
+
+                    setUser((prev) => ({
+                        ...prev,
+                        meetings: {
+                            ...prev.meetings,
+                            [newUUID]: {
+                                events: {},
+                                preferences: [],
+                            },
+                        },
+                    }));
                 }}
                 defaultDate={nextTuesday}
                 minDate={lastMeeting}
