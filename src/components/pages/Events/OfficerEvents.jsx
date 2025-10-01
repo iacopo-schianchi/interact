@@ -2,7 +2,10 @@ import { useMeeting } from '../../../context/MeetingContext';
 import { useModal } from '../../../context/ModalContext';
 import { useUser } from '../../../context/UserContext';
 import { auth } from '../../../firebase';
-import { createMeeting } from '../../../requests/meetingRequests';
+import {
+    createMeeting,
+    deleteMeeting,
+} from '../../../requests/meetingRequests';
 import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
 import DateSelector from '../../reusable/DateSelector/DateSelector';
@@ -145,6 +148,16 @@ function Meeting({ meeting }) {
         openModal(<AddEventModal meetingId={meeting.id} event={event} />);
     }
 
+    async function onDeleteMeeting() {
+        const success = await deleteMeeting(meeting.id);
+        if (!success) alert('Error deleting meeting'); // TODO: error toasts
+
+        // remove meeting from cache
+        setMeetings((prevMeetings) =>
+            prevMeetings.filter((pm) => pm.id !== meeting.id)
+        );
+    }
+
     // TODO: editable event cards
 
     return (
@@ -152,7 +165,12 @@ function Meeting({ meeting }) {
             <h3>{meetingString}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                 <Button text="Change date" bsIcon="calendar" type="outline" />
-                <Button text="Delete meeting" bsIcon="trash" type="accent" />
+                <Button
+                    text="Delete meeting"
+                    bsIcon="trash"
+                    type="accent"
+                    onClick={onDeleteMeeting}
+                />
             </div>
             <div className="event-container">
                 {meeting.events.map((event) => (

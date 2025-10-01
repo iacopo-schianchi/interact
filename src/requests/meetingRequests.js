@@ -187,6 +187,22 @@ export const getAllMeetings = async (roles) => {
 };
 
 /**
+ * Deletes a meeting
+ */
+export const deleteMeeting = async (meetingId) => {
+    try {
+        const meetingRef = ref(db, `meetings/${meetingId}`);
+
+        remove(meetingRef);
+
+        return true;
+    } catch (error) {
+        console.error('Error deleeting meeting:', error);
+        return false;
+    }
+};
+
+/**
  * Gets the user's preferences for a meeting
  */
 export const fetchPreferences = async (meetingId, uid) => {
