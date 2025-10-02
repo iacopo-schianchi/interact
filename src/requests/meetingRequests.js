@@ -7,6 +7,7 @@ import {
     set,
     update,
     remove,
+    runTransaction,
 } from 'firebase/database';
 import { db } from '../firebase';
 import { mapToArray } from '../utils/helpers';
@@ -207,14 +208,32 @@ export const deleteMeeting = async (meetingId) => {
  */
 export const editMeetingDate = async (meetingId, newDate) => {
     try {
-        const meetingRef = ref(db, `meetings/${meetingId}/date`);
+        const meetingRef = ref(db, `meetings/${meetingId}`);
 
-        set(meetingRef, newDate);
+        const result = await runTransaction(meetingRef, (currentData) => {
+            if (currentData === null) {
+                return;
+            }
 
-        return true;
+            return {
+                ...currentData,
+                date: newDate,
+            };
+        });
+
+        if (!result.committed) {
+            console.warn(`Meeting ${meetingId} no longer exists.`);
+            return {
+                success: false,
+                message: 'Meeting no longer exists.',
+                code: 'no_longer_exists',
+            };
+        }
+
+        return { success: true };
     } catch (error) {
-        console.error('Error changeing meeting date:', error);
-        return false;
+        console.error('Error changing meeting date:', error);
+        return { success: false, message: error.message };
     }
 };
 
@@ -317,12 +336,30 @@ export const editEvent = async (meetingId, eventData, eventId) => {
     try {
         const eventRef = ref(db, `meetings/${meetingId}/events/${eventId}`);
 
-        await update(eventRef, eventData);
+        const result = await runTransaction(eventRef, (currentData) => {
+            if (currentData === null) {
+                return;
+            }
 
-        return true;
+            return {
+                ...currentData,
+                ...eventData,
+            };
+        });
+
+        if (!result.committed) {
+            console.warn(`Event ${eventId} no longer exists.`);
+            return {
+                success: false,
+                message: 'Event no longer exists.',
+                code: 'no_longer_exists',
+            };
+        }
+
+        return { success: true };
     } catch (error) {
-        console.error('Error editing event: ', error);
-        return false;
+        console.error('Error editing event:', error);
+        return { success: false, message: error.message };
     }
 };
 

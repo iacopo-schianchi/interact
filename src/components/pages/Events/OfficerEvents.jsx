@@ -157,6 +157,10 @@ function Meeting({ meeting, lastMeetingDate }) {
         const success = await deleteMeeting(meeting.id);
         if (!success) alert('Error deleting meeting'); // TODO: error toasts
 
+        deleteMeetingCache();
+    }
+
+    function deleteMeetingCache() {
         // remove meeting from cache
         setMeetings((prevMeetings) =>
             prevMeetings.filter((pm) => pm.id !== meeting.id)
@@ -179,7 +183,18 @@ function Meeting({ meeting, lastMeetingDate }) {
                 defaultDate={new Date(meeting.date)}
                 minDate={lastMeetingDate ? new Date(lastMeetingDate) : null}
                 onSelected={async (newDate) => {
-                    await editMeetingDate(meeting.id, newDate.getTime());
+                    const { success, message, code } = await editMeetingDate(
+                        meeting.id,
+                        newDate.getTime()
+                    );
+
+                    if (code == 'no_longer_exists') {
+                        // TODO: show toast error with msg
+                        deleteMeetingCache();
+                        closeModal();
+                    }
+                    if (!success) return;
+
                     setMeetings((prevMeetings) =>
                         prevMeetings.map((pm) =>
                             pm.id === meeting.id

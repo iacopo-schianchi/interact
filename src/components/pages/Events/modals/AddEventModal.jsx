@@ -86,8 +86,17 @@ export default function AddEventModal({ meetingId, event = null }) {
         };
 
         if (event) {
-            await editEvent(meetingId, formattedEventData, event.id);
-
+            const { success, message, code } = await editEvent(
+                meetingId,
+                formattedEventData,
+                event.id
+            );
+            if (code == 'no_longer_exists') {
+                // TODO: show toast with "message"
+                deleteEventCache();
+                closeModal();
+            }
+            if (!success) return;
             // Change meeting cache
             const cacheEventData = {
                 ...formattedEventData,
@@ -169,41 +178,43 @@ export default function AddEventModal({ meetingId, event = null }) {
         );
     }
 
+    function deleteEventCache() {
+        // remove from meetings
+        setMeetings((prevMeetings) =>
+            prevMeetings.map((pm) =>
+                pm.id === meetingId
+                    ? {
+                          ...pm,
+                          events: pm.events.filter((e) => e.id !== event.id),
+                      }
+                    : pm
+            )
+        );
+
+        // remove from user
+        setUser((prevUser) => {
+            const prevMeetings = prevUser.meetings || {};
+            const meetingEntry = prevMeetings[meetingId] || {};
+            const events = { ...(meetingEntry.events || {}) };
+            delete events[event.id];
+            return {
+                ...prevUser,
+                meetings: {
+                    ...prevMeetings,
+                    [meetingId]: {
+                        ...meetingEntry,
+                        events,
+                    },
+                },
+            };
+        });
+    }
+
     async function onDelete() {
         if (event) {
             await deleteEvent(meetingId, event.id);
 
-            // remove from meetings
-            setMeetings((prevMeetings) =>
-                prevMeetings.map((pm) =>
-                    pm.id === meetingId
-                        ? {
-                              ...pm,
-                              events: pm.events.filter(
-                                  (e) => e.id !== event.id
-                              ),
-                          }
-                        : pm
-                )
-            );
-
-            // remove from user
-            setUser((prevUser) => {
-                const prevMeetings = prevUser.meetings || {};
-                const meetingEntry = prevMeetings[meetingId] || {};
-                const events = { ...(meetingEntry.events || {}) };
-                delete events[event.id];
-                return {
-                    ...prevUser,
-                    meetings: {
-                        ...prevMeetings,
-                        [meetingId]: {
-                            ...meetingEntry,
-                            events,
-                        },
-                    },
-                };
-            });
+            deleteEventCache();
         }
         closeModal();
         return;
