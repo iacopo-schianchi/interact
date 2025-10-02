@@ -378,3 +378,26 @@ export const deleteEvent = async (meetingId, eventId) => {
         return false;
     }
 };
+
+/**
+ * Ends a meeting
+ */
+export const endMeeting = async (meetingId) => {
+    try {
+        const meetingRef = ref(db, `meetings/${meetingId}`);
+        const snapshot = await get(meetingRef);
+
+        if (!snapshot.exists()) {
+            console.warn(`Meeting ${meetingId} does not exist.`);
+            return { success: false, message: 'Meeting no longer exists.' };
+        }
+
+        const endedRef = ref(db, `meetings/${meetingId}/ended`);
+        await set(endedRef, true);
+
+        return { success: true };
+    } catch (error) {
+        console.error('Error ending meeting:', error);
+        return { success: false, message: error.message };
+    }
+};

@@ -62,7 +62,8 @@ export default function AddEventModal({ meetingId, event = null }) {
 
         for (const requiredField of requiredFields) {
             if (
-                eventData[requiredField.key] == defaultValues[requiredField.key]
+                eventData[requiredField.key] == '' ||
+                eventData[requiredField.key] == null
             ) {
                 requiredFieldsMissing.push(requiredField.name);
             }

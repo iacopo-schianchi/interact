@@ -16,6 +16,7 @@ export const PreferenceProvider = ({ children }) => {
 
     async function loadPreferences() {
         setLoading(true);
+        if (!meetings[0]) return;
         try {
             const preferences = await fetchPreferences(
                 meetings[0].id,

@@ -6,6 +6,7 @@ import {
     createMeeting,
     deleteMeeting,
     editMeetingDate,
+    endMeeting,
 } from '../../../requests/meetingRequests';
 import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
@@ -49,6 +50,8 @@ function Meeting({ meeting, lastMeetingDate }) {
     const { meetings, setMeetings } = useMeeting();
     const { user, setUser } = useUser();
     const { openModal, closeModal } = useModal();
+
+    console.log(meetings);
 
     const dateObject = new Date(meeting.date);
     const meetingString = dateObject.toLocaleString('en-US', {
@@ -207,24 +210,53 @@ function Meeting({ meeting, lastMeetingDate }) {
         );
     }
 
-    // TODO: editable event cards
+    async function onEndMeeting() {
+        const { success, message, code } = await endMeeting(meeting.id);
+
+        if (!success && code === 'no_longer_exists') {
+            deleteMeetingCache();
+            console.error(message);
+            return;
+        }
+
+        setMeetings((prevMeetings) =>
+            prevMeetings.map((pm) =>
+                pm.id !== meeting.id ? pm : { ...pm, ended: true }
+            )
+        );
+    }
+
+    const notInProgressButtons = (
+        <>
+            <Button
+                text="Change date"
+                bsIcon="calendar"
+                type="outline"
+                onClick={changeMeetingDate}
+            />
+            <Button
+                text="Delete meeting"
+                bsIcon="trash"
+                type="accent"
+                onClick={onDeleteMeeting}
+            />
+        </>
+    );
+
+    const inProgressButtons = (
+        <>
+            <Button text="End meeting" type="dark" onClick={onEndMeeting} />
+            <p>Meeting in progress...</p>
+        </>
+    );
 
     return (
         <div className="meeting-container">
             <h3>{meetingString}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                <Button
-                    text="Change date"
-                    bsIcon="calendar"
-                    type="outline"
-                    onClick={changeMeetingDate}
-                />
-                <Button
-                    text="Delete meeting"
-                    bsIcon="trash"
-                    type="accent"
-                    onClick={onDeleteMeeting}
-                />
+                {new Date(meeting.date) <= new Date() && !meeting.ended
+                    ? inProgressButtons
+                    : notInProgressButtons}
             </div>
             <div className="event-container">
                 {meeting.events.map((event) => (
