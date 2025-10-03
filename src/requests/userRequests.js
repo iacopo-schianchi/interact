@@ -1,59 +1,23 @@
-import { ref, get, set, remove } from 'firebase/database';
-import { db } from '../firebase';
+import { get } from 'firebase/database';
+import { _db } from '../firebase';
+import { deleteField, doc, getDoc } from 'firebase/firestore';
 
 export const getRoles = async () => {
     try {
-        const roleRef = ref(db, 'roles');
-        const snapshot = await get(roleRef);
-        if (!snapshot.exists()) return false;
+        const rolesRef = doc(_db, 'roles', 'ids');
+        const rolesSnap = await getDoc(rolesRef);
 
-        const data = snapshot.val();
+        if (!rolesSnap.exists)
+            return { success: false, message: 'Roles not found.' };
 
-        return data;
+        return rolesSnap.data();
     } catch (error) {
-        console.error('Error fetching user role:', error);
-        return false;
-    }
-};
-
-export const getUser = async (uid) => {
-    try {
-        const userRef = ref(db, `users/${uid}`);
-        const snapshot = await get(userRef);
-
-        if (!snapshot.exists()) return false;
-
-        return snapshot.val();
-    } catch (error) {
-        console.error('Error fetching user: ', error);
-        return false;
-    }
-};
-
-/**
- * Deletes all meetings that do not exist in a user's meeting object
- */
-export const deleteInexistentMeetings = async (uid, user, meetings) => {
-    try {
-        const userMeetingIds = Object.keys(user.meetings);
-        const meetingIds = meetings.map((m) => m.id);
-
-        const inexistentIds = userMeetingIds.filter(
-            (id) => !meetingIds.includes(id)
-        );
-
-        if (inexistentIds.length == 0) return true;
-
-        await Promise.all(
-            inexistentIds.map((meetingId) =>
-                remove(ref(db, `users/${uid}/meetings/${meetingId}`))
-            )
-        );
-
-        return true;
-    } catch (error) {
-        console.error('Error removing inexistent meetings: ', error);
-        return false;
+        const msg = `Error fetching roles: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
     }
 };
 
@@ -63,36 +27,70 @@ export const deleteInexistentMeetings = async (uid, user, meetings) => {
  */
 export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
     try {
-        const userRef = ref(
-            db,
-            `users/${uid}/meetings/${meetingId}/events/${eventId}`
+        const participantRef = doc(
+            _db,
+            'meetings',
+            meetingId,
+            'events',
+            eventId,
+            'participationInfo',
+            'participants'
         );
 
-        await set(userRef, {
-            cancelled: false,
-            backup: false,
-            substituingFor: replacedUid,
+        if (!participantRef.exists)
+            return {
+                success: false,
+                message: 'Event participation list not found',
+            };
+
+        await updateDoc(participantRef, {
+            [uid]: {
+                backup: false,
+                cancelled: false,
+                substitutingFor: replacedUid,
+            },
         });
 
-        return true;
+        return { success: true };
     } catch (error) {
-        console.error('Error signing up: ', error);
-        return false;
+        const msg = `Error signing up: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
     }
 };
 
 export const removeOfficer = async (meetingId, eventId, uid) => {
     try {
-        const userRef = ref(
-            db,
-            `users/${uid}/meetings/${meetingId}/events/${eventId}`
+        const participantRef = doc(
+            _db,
+            'meetings',
+            meetingId,
+            'events',
+            eventId,
+            'participationInfo',
+            'participants'
         );
 
-        await remove(userRef);
+        if (!participantRef.exists)
+            return {
+                success: false,
+                message: 'Event participation list not found',
+            };
 
-        return true;
+        await updateDoc(participantRef, {
+            [uid]: deleteField(),
+        });
+
+        return { success: true };
     } catch (error) {
-        console.error('Error removing officer: ', error);
-        return false;
+        const msg = `Error removing officer: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
     }
 };

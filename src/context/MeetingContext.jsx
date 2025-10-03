@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useUser } from './UserContext';
 import { getAllMeetings, getLastMeeting } from '../requests/meetingRequests';
-import { deleteInexistentMeetings } from '../requests/userRequests';
 import { auth } from '../firebase';
 
 const MeetingContext = createContext();
@@ -32,17 +31,6 @@ export const MeetingProvider = ({ children }) => {
             setLoading(false);
         }
     }
-
-    useEffect(() => {
-        if (meetings && user) {
-            (async () =>
-                await deleteInexistentMeetings(
-                    auth.currentUser.uid,
-                    user,
-                    meetings
-                ))();
-        }
-    }, [meetings, user]);
 
     useEffect(() => {
         if (user) fetchMeetings();
