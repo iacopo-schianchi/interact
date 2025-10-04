@@ -51,10 +51,8 @@ function Meeting({ meeting, lastMeetingDate }) {
     const { user, setUser } = useUser();
     const { openModal, closeModal } = useModal();
 
-    console.log(meetings);
-
-    const dateObject = new Date(meeting.date);
-    const meetingString = dateObject.toLocaleString('en-US', {
+    console.log(meeting.date);
+    const meetingString = meeting.date.toLocaleString('en-US', {
         month: 'long',
         day: 'numeric',
         hour: '2-digit',
@@ -171,7 +169,6 @@ function Meeting({ meeting, lastMeetingDate }) {
 
         setUser((prevUser) => {
             const { [meeting.id]: _, ...rest } = prevUser.meetings;
-            console.log(meeting.id, rest);
             return {
                 ...prevUser,
                 meetings: rest,
@@ -188,7 +185,7 @@ function Meeting({ meeting, lastMeetingDate }) {
                 onSelected={async (newDate) => {
                     const { success, message, code } = await editMeetingDate(
                         meeting.id,
-                        newDate.getTime()
+                        newDate
                     );
 
                     if (code == 'no_longer_exists') {
@@ -200,9 +197,7 @@ function Meeting({ meeting, lastMeetingDate }) {
 
                     setMeetings((prevMeetings) =>
                         prevMeetings.map((pm) =>
-                            pm.id === meeting.id
-                                ? { ...pm, date: newDate.getTime() }
-                                : pm
+                            pm.id === meeting.id ? { ...pm, date: newDate } : pm
                         )
                     );
                 }}
@@ -254,7 +249,7 @@ function Meeting({ meeting, lastMeetingDate }) {
         <div className="meeting-container">
             <h3>{meetingString}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                {new Date(meeting.date) <= new Date() && !meeting.ended
+                {meeting.date <= new Date() && !meeting.ended
                     ? inProgressButtons
                     : notInProgressButtons}
             </div>
@@ -311,11 +306,10 @@ function CreateMeeting() {
     const { user, setUser } = useUser();
     const { openModal } = useModal();
 
-    console.log(user);
-
     function addMeeting() {
+        console.log(meetings[meetings.length - 1].date);
         const lastMeeting = meetings[meetings.length - 1]
-            ? new Date(meetings[meetings.length - 1].date)
+            ? meetings[meetings.length - 1].date
             : new Date();
         const today = lastMeeting.getDay();
 
@@ -332,10 +326,7 @@ function CreateMeeting() {
                 title="Select a meeting date"
                 onSelected={async (date) => {
                     const newUUID = uuidv4();
-                    const success = await createMeeting(
-                        date.getTime(),
-                        newUUID
-                    );
+                    const success = await createMeeting(date, newUUID);
 
                     if (!success) {
                         alert('An error occurred while creating this meeting'); // TODO: error toasts
@@ -346,7 +337,7 @@ function CreateMeeting() {
                         ...prev,
                         {
                             id: newUUID,
-                            date: date.getTime(),
+                            date: date,
                             ended: false,
                             events: [],
                         },

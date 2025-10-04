@@ -1,189 +1,160 @@
+import { db, auth } from '../firebase';
+import { getUserRole } from '../utils/helpers';
 import {
-    ref,
-    get,
-    query,
-    orderByChild,
-    limitToLast,
-    set,
-    update,
-    remove,
+    collection,
+    deleteDoc,
+    deleteField,
+    doc,
+    getDoc,
+    getDocs,
+    limit,
+    orderBy,
     runTransaction,
-} from 'firebase/database';
-import { db } from '../firebase';
-import { mapToArray } from '../utils/helpers';
+    setDoc,
+    Timestamp,
+    updateDoc,
+    writeBatch,
+    query,
+} from 'firebase/firestore';
 
 // TODO: show error modals for false request function returns
 
 /**
- * Fetches the most recent meeting that happened
+ * Fetches the meetings in order of recency
+ *
+ * Count: number of meetings fetched
  */
-export const getLastMeeting = async (roles) => {
+export const getMeetings = async (roles, count) => {
     try {
-        const meetingRef = ref(db, 'meetings');
-        const q = query(meetingRef, orderByChild('date'), limitToLast(1));
+        // get last meeting
+        const meetingQuery = count
+            ? query(
+                  collection(db, 'meetings'),
+                  orderBy('date', 'asc'),
+                  limit(count)
+              )
+            : query(collection(db, 'meetings'), orderBy('date', 'asc'));
 
-        const snapshot = await get(q);
-        if (!snapshot.exists()) {
-            console.error('No meetings found.');
-            return null;
-        }
+        const meetingSnapshot = await getDocs(meetingQuery);
 
-        // get user data to add participant list to meeting object
-        const userRef = ref(db, `users`);
-        const userSnapshot = await get(userRef);
-        const users = userSnapshot.exists() ? userSnapshot.val() : {};
-        const usersArray = mapToArray(users);
+        if (meetingSnapshot.empty)
+            return { success: false, message: 'No meeting found.' };
 
-        const meetingData = snapshot.val();
-        const meetingId = Object.keys(meetingData)[0];
+        const meetingsData = [];
 
-        if (!meetingData[meetingId]?.events) {
-            return { id: meetingId, ...meetingData[meetingId] };
-        }
+        const userMeetings = {};
 
-        meetingData[meetingId]['events'] = mapToArray(
-            meetingData[meetingId]['events']
-        );
-        meetingData[meetingId].events = meetingData[meetingId].events.map(
-            (event) => ({
-                ...event,
+        for (const meetingDoc of meetingSnapshot.docs) {
+            const meeting = {
+                id: meetingDoc.id,
+                ...meetingDoc.data(),
+                date: meetingDoc.data().date.toDate(),
+            };
 
-                // Add participants to event object
-                participants: usersArray
+            const eventsRef = collection(db, 'meetings', meeting.id, 'events');
+            const eventsSnapshot = await getDocs(eventsRef);
+
+            userMeetings[meeting.id] = { events: {} };
+
+            const allEventsData = [];
+
+            for (const eventDoc of eventsSnapshot.docs) {
+                const participationRef = collection(
+                    db,
+                    'meetings',
+                    meeting.id,
+                    'events',
+                    eventDoc.id,
+                    'participationInfo'
+                );
+
+                const participantsDocRef = doc(
+                    participationRef,
+                    'participants'
+                );
+                const preferencesDocRef = doc(participationRef, 'preferences');
+
+                const [participantsSnap, preferencesSnap] = await Promise.all([
+                    getDoc(participantsDocRef),
+                    getDoc(preferencesDocRef),
+                ]);
+
+                const participantsMap = participantsSnap.exists()
+                    ? participantsSnap.data()
+                    : {};
+
+                // set user meetings
+                const [_, userParticipation] = Object.entries(
+                    participantsMap
+                ).find(
+                    ([uid, _participant]) => uid === auth.currentUser.uid
+                ) ?? ['', {}];
+
+                userMeetings[meeting.id].events[eventDoc.id] =
+                    userParticipation;
+
+                const backups = Object.entries(participantsMap)
                     .filter(
-                        ({ meetings }) =>
-                            meetings?.[meetingId]?.events?.[event.id] &&
-                            !meetings[meetingId].events[event.id].cancelled &&
-                            !meetings[meetingId].events[event.id].backup
+                        ([_uid, participant]) =>
+                            participant.backup && !participant.cancelled
                     )
-                    .map((user) => ({
-                        id: user.id,
-                        name: user.name,
-                        officer: !!roles.officers[user.id],
-                    })),
+                    .map(([uid, participant]) => ({
+                        id: uid,
+                        name: participant.name,
+                        email: participant.email,
+                        officer: getUserRole(roles, uid).role == 'officer',
+                    }));
 
-                // Add backups to event object
-                backups: usersArray
+                const participants = Object.entries(participantsMap)
                     .filter(
-                        ({ meetings }) =>
-                            meetings?.[meetingId]?.events?.[event.id] &&
-                            !meetings[meetingId].events[event.id].cancelled &&
-                            meetings[meetingId].events[event.id].backup
+                        ([_uid, participant]) =>
+                            !participant.backup && !participant.cancelled
                     )
-                    .map((user) => ({
-                        id: user.id,
-                        name: user.name,
-                        email: user.email,
-                        officer: !!roles.officers[user.id],
-                    })),
+                    .map(([uid, participant]) => ({
+                        id: uid,
+                        name: participant.name,
+                        email: participant.email,
+                        officer: getUserRole(roles, uid).role == 'officer',
+                        substitutingFor: participant.substitutingFor,
+                    }));
 
-                // Add cancelled members to event object
-                cancelled: usersArray
-                    .filter(
-                        ({ meetings }) =>
-                            meetings?.[meetingId]?.events?.[event.id] &&
-                            meetings[meetingId].events[event.id].cancelled
-                    )
-                    .map((user) => ({
-                        id: user.id,
-                        name: user.name,
-                        email: user.email,
-                        cancelledDate:
-                            user?.meetings?.[meetingId]?.events?.[event.id]
-                                .cancelledDate,
-                    })),
-            })
-        );
+                const cancelled = Object.entries(participantsMap)
+                    .filter(([_uid, participant]) => participant.cancelled)
+                    .map(([uid, participant]) => ({
+                        id: uid,
+                        name: participant.name,
+                        email: participant.email,
+                        officer: getUserRole(roles, uid).role == 'officer',
+                        cancelledDate: participant.cancelledDate,
+                    }));
 
-        return { id: meetingId, ...meetingData[meetingId] };
-    } catch (error) {
-        console.error('Error fetching user role:', error);
-        return false;
-    }
-};
+                const preferences = preferencesSnap.exists()
+                    ? preferencesSnap.data()
+                    : {};
 
-export const getAllMeetings = async (roles) => {
-    try {
-        const meetingRef = ref(db, 'meetings');
-        const meetingSnap = await get(meetingRef);
-
-        if (!meetingSnap.exists()) return [];
-
-        let meetingsData = meetingSnap.val();
-
-        // get user data to add participant list to meeting object
-        const userRef = ref(db, `users`);
-        const userSnapshot = await get(userRef);
-        const users = userSnapshot.exists() ? userSnapshot.val() : {};
-        const usersArray = mapToArray(users);
-
-        meetingsData = mapToArray(meetingsData);
-        meetingsData = meetingsData.map((meeting) => ({
-            ...meeting,
-            events: meeting?.events ? mapToArray(meeting.events) : [],
-        }));
-
-        for (const meetingData of meetingsData) {
-            const meetingId = meetingData.id;
-            if (!meetingData.events) {
-                continue;
+                allEventsData.push({
+                    id: eventDoc.id,
+                    ...eventDoc.data(),
+                    startDate: eventDoc.data().startDate.toDate(),
+                    endDate: eventDoc.data().endDate.toDate(),
+                    preferences,
+                    backups,
+                    participants,
+                    cancelled,
+                });
             }
-            meetingData.events = meetingData.events.map((event) => ({
-                ...event,
 
-                // Add participants to event object
-                participants: usersArray
-                    .filter(
-                        ({ meetings }) =>
-                            meetings?.[meetingId]?.events?.[event.id] &&
-                            !meetings[meetingId].events[event.id].cancelled &&
-                            !meetings[meetingId].events[event.id].backup
-                    )
-                    .map((user) => ({
-                        id: user.id,
-                        name: user.name,
-                        officer: !!roles.officers[user.id],
-                    })),
-
-                // Add backups to event object
-                backups: usersArray
-                    .filter(
-                        ({ meetings }) =>
-                            meetings?.[meetingId]?.events?.[event.id] &&
-                            !meetings[meetingId].events[event.id].cancelled &&
-                            meetings[meetingId].events[event.id].backup
-                    )
-                    .map((user) => ({
-                        id: user.id,
-                        name: user.name,
-                        email: user.email,
-                        officer: !!roles.officers[user.id],
-                    })),
-
-                // Add cancelled members to event object
-                cancelled: usersArray
-                    .filter(
-                        ({ meetings }) =>
-                            meetings?.[meetingId]?.events?.[event.id] &&
-                            meetings[meetingId].events[event.id].cancelled
-                    )
-                    .map((user) => ({
-                        id: user.id,
-                        name: user.name,
-                        email: user.email,
-                        cancelledDate:
-                            user?.meetings?.[meetingId]?.events?.[event.id]
-                                .cancelledDate,
-                    })),
-            }));
+            allEventsData.sort((a, b) => {
+                return a.startDate - b.startDate;
+            });
+            meetingsData.push({ ...meeting, events: allEventsData });
         }
 
-        meetingsData.sort((a, b) => a.date - b.date);
-
-        return meetingsData;
+        return { success: true, data: meetingsData, userMeetings };
     } catch (error) {
-        console.error('Error fetching user role:', error);
-        return false;
+        const msg = `Error fetching meetings: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -192,14 +163,15 @@ export const getAllMeetings = async (roles) => {
  */
 export const deleteMeeting = async (meetingId) => {
     try {
-        const meetingRef = ref(db, `meetings/${meetingId}`);
+        const meetingRef = doc(db, 'meetings', meetingId);
 
-        remove(meetingRef);
+        await deleteDoc(meetingRef);
 
-        return true;
+        return { success: true };
     } catch (error) {
-        console.error('Error deleting meeting:', error);
-        return false;
+        const msg = `Error deleting meeting: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -208,70 +180,76 @@ export const deleteMeeting = async (meetingId) => {
  */
 export const editMeetingDate = async (meetingId, newDate) => {
     try {
-        const meetingRef = ref(db, `meetings/${meetingId}`);
+        const meetingRef = doc(db, 'meetings', meetingId);
 
-        const result = await runTransaction(meetingRef, (currentData) => {
-            if (currentData === null) {
-                return;
-            }
-
-            return {
-                ...currentData,
-                date: newDate,
-            };
+        await updateDoc(meetingRef, {
+            date: Timestamp.fromDate(newDate),
         });
-
-        if (!result.committed) {
-            console.warn(`Meeting ${meetingId} no longer exists.`);
-            return {
-                success: false,
-                message: 'Meeting no longer exists.',
-                code: 'no_longer_exists',
-            };
-        }
 
         return { success: true };
     } catch (error) {
-        console.error('Error changing meeting date:', error);
-        return { success: false, message: error.message };
-    }
-};
-
-/**
- * Gets the user's preferences for a meeting
- */
-export const fetchPreferences = async (meetingId, uid) => {
-    try {
-        const preferenceRef = ref(
-            db,
-            `users/${uid}/meetings/${meetingId}/preferences`
-        );
-        const preferenceSnap = await get(preferenceRef);
-
-        if (!preferenceSnap.exists()) return { preferences: [] };
-
-        return preferenceSnap.val();
-    } catch (error) {
-        console.error('Error fetching preferences:', error);
-        return false;
+        const msg = `Error editing meeting date: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
 /**
  * Saves the user's preferences if the meeting is in progress
  */
-export const savePreferences = async (preferences, meetingId, uid) => {
+export const savePreferences = async (
+    preferences,
+    lastPreferences,
+    meetingId,
+    uid
+) => {
     try {
-        const prefRef = ref(
-            db,
-            `users/${uid}/meetings/${meetingId}/preferences`
-        );
-        await set(prefRef, preferences);
+        const batch = writeBatch(db);
+        const newEventIds = new Set(preferences.map((p) => p.eventId));
 
-        return true;
+        lastPreferences.forEach((lastPref) => {
+            if (!newEventIds.has(lastPref.eventId)) {
+                const docRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    lastPref.eventId,
+                    'participationInfo',
+                    'preferences'
+                );
+
+                const deletionData = {
+                    [uid]: deleteField(),
+                };
+
+                batch.update(docRef, deletionData);
+            }
+        });
+
+        preferences.forEach((pref) => {
+            const { eventId, ...updateData } = pref;
+
+            const docRef = doc(
+                db,
+                'meetings',
+                meetingId,
+                'events',
+                eventId,
+                'participationInfo',
+                'preferences'
+            );
+
+            batch.update(docRef, { [uid]: updateData });
+        });
+
+        await batch.commit();
+
+        return { success: true };
     } catch (error) {
-        console.error('Error saving preferences:', error);
-        return false;
+        const msg = `Error saving preferences: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -280,16 +258,31 @@ export const savePreferences = async (preferences, meetingId, uid) => {
  */
 export const cancelEvent = async (meetingId, eventId, userId) => {
     try {
-        const eventRef = ref(
+        const participantRef = doc(
             db,
-            `users/${userId}/meetings/${meetingId}/events/${eventId}`
+            'meetings',
+            meetingId,
+            'events',
+            eventId,
+            'participationInfo',
+            'participants'
         );
-        await update(eventRef, { cancelled: true, cancelledDate: Date.now() });
 
-        return true;
+        await updateDoc(participantRef, {
+            [userId]: {
+                cancelled: true,
+                backup: false,
+                email: auth.currentUser.email,
+                name: auth.currentUser.displayName,
+                cancelledDate: Date.now(),
+            },
+        });
+
+        return { success: true };
     } catch (error) {
-        console.error('Error cancelling event: ', error);
-        return false;
+        const msg = `Error cancelling event: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -298,15 +291,14 @@ export const cancelEvent = async (meetingId, eventId, userId) => {
  */
 export const createMeeting = async (meetingDate, newUUID) => {
     try {
-        const meetingRef = ref(db, `meetings/${newUUID}`);
+        const meetingRef = doc(db, 'meetings', newUUID);
 
-        await set(meetingRef, {
-            date: meetingDate,
+        await setDoc(meetingRef, {
+            date: Timestamp.fromDate(meetingDate),
             ended: false,
-            events: {},
         });
 
-        return true;
+        return { success: true };
     } catch (error) {
         console.error('Error creating meeting: ', error);
         return false;
@@ -318,14 +310,33 @@ export const createMeeting = async (meetingDate, newUUID) => {
  */
 export const createEvent = async (meetingId, eventData, eventUUID) => {
     try {
-        const eventRef = ref(db, `meetings/${meetingId}/events/${eventUUID}`);
+        const eventRef = doc(db, 'meetings', meetingId, 'events', eventUUID);
+        const preferencesRef = doc(
+            collection(eventRef, 'participationInfo'),
+            'preferences'
+        );
+        const participantsRef = doc(
+            collection(eventRef, 'participationInfo'),
+            'participants'
+        );
 
-        await set(eventRef, eventData);
+        const batch = writeBatch(db);
 
-        return true;
+        batch.set(eventRef, {
+            ...eventData,
+            startDate: Timestamp.fromMillis(eventData.startDate),
+            endDate: Timestamp.fromMillis(eventData.endDate),
+        });
+        batch.set(preferencesRef, {});
+        batch.set(participantsRef, {});
+
+        await batch.commit();
+
+        return { success: true };
     } catch (error) {
-        console.error('Error creating event: ', error);
-        return false;
+        const msg = `Error creating event: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -334,21 +345,41 @@ export const createEvent = async (meetingId, eventData, eventUUID) => {
  */
 export const editEvent = async (meetingId, eventData, eventId) => {
     try {
-        const eventRef = ref(db, `meetings/${meetingId}/events/${eventId}`);
+        const {
+            participants,
+            backups,
+            cancelled,
+            preferences,
+            id,
+            ...cleanedEventData
+        } = eventData;
+        cleanedEventData.startDate = Timestamp.fromMillis(
+            cleanedEventData.startDate
+        );
+        cleanedEventData.endDate = Timestamp.fromMillis(
+            cleanedEventData.endDate
+        );
 
-        const result = await runTransaction(eventRef, (currentData) => {
-            if (currentData === null) {
-                return;
+        const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
+
+        const result = await runTransaction(db, async (transaction) => {
+            const docSnap = await transaction.get(eventRef);
+
+            if (!docSnap.exists()) {
+                return null;
             }
 
-            return {
-                ...currentData,
-                ...eventData,
+            const updatedData = {
+                ...docSnap.data(),
+                ...cleanedEventData,
             };
+
+            transaction.update(eventRef, updatedData);
+
+            return true;
         });
 
-        if (!result.committed) {
-            console.warn(`Event ${eventId} no longer exists.`);
+        if (!result) {
             return {
                 success: false,
                 message: 'Event no longer exists.',
@@ -358,8 +389,9 @@ export const editEvent = async (meetingId, eventData, eventId) => {
 
         return { success: true };
     } catch (error) {
-        console.error('Error editing event:', error);
-        return { success: false, message: error.message };
+        const msg = `Error editing event: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -368,14 +400,15 @@ export const editEvent = async (meetingId, eventData, eventId) => {
  */
 export const deleteEvent = async (meetingId, eventId) => {
     try {
-        const eventRef = ref(db, `meetings/${meetingId}/events/${eventId}`);
+        const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
 
-        await remove(eventRef);
+        await deleteDoc(eventRef);
 
-        return true;
+        return { success: true };
     } catch (error) {
-        console.error('Error deleting event: ', error);
-        return false;
+        const msg = `Error deleting event: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 
@@ -384,20 +417,14 @@ export const deleteEvent = async (meetingId, eventId) => {
  */
 export const endMeeting = async (meetingId) => {
     try {
-        const meetingRef = ref(db, `meetings/${meetingId}`);
-        const snapshot = await get(meetingRef);
+        const meetingRef = doc(db, 'meetings', meetingId);
 
-        if (!snapshot.exists()) {
-            console.warn(`Meeting ${meetingId} does not exist.`);
-            return { success: false, message: 'Meeting no longer exists.' };
-        }
-
-        const endedRef = ref(db, `meetings/${meetingId}/ended`);
-        await set(endedRef, true);
+        await updateDoc(meetingRef, { ended: true });
 
         return { success: true };
     } catch (error) {
-        console.error('Error ending meeting:', error);
-        return { success: false, message: error.message };
+        const msg = `Error ending meeting: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };

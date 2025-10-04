@@ -57,12 +57,14 @@ Click this link to sign up: [TODO: add link]`;
         window.open(mailtoLink, '_blank');
         const meetingId = meetings[0].id;
 
-        await signUpForEvent(
+        const { success } = await signUpForEvent(
             meetingId,
             event.id,
             auth.currentUser.uid,
             usedSubId
         );
+
+        if (!success) return;
 
         // update user to set event to cancelled
         setUser((prev) => ({

@@ -29,3 +29,25 @@ export const getUserRole = (data, uid) => {
         };
     }
 };
+
+/**
+ * Extracts a user's preferences in a meeting
+ */
+export const extractPreferences = (uid, meeting) => {
+    const preferences = [];
+
+    meeting.events.forEach((event) => {
+        if (event.preferences[uid]) {
+            preferences.push({
+                eventId: event.id,
+                ...event.preferences[uid],
+            });
+        }
+    });
+
+    preferences.sort((a, b) => {
+        return a.rank - b.rank;
+    });
+
+    return preferences;
+};

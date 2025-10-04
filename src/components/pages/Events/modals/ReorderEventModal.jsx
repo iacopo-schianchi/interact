@@ -11,7 +11,7 @@ export default function ReorderEventModal({
     events,
 }) {
     const { closeModal } = useModal();
-    const [localPrefs, setLocalPrefs] = useState(preferences.preferences);
+    const [localPrefs, setLocalPrefs] = useState(preferences);
 
     const handleDragEnd = (result) => {
         if (!result.destination) return;
@@ -44,7 +44,7 @@ export default function ReorderEventModal({
     };
 
     const savePreferences = () => {
-        setPreferences({ preferences: localPrefs });
+        setPreferences(localPrefs);
         closeModal();
     };
 
@@ -131,9 +131,7 @@ export default function ReorderEventModal({
                                                             all: 'unset',
                                                             display: `${
                                                                 index ===
-                                                                preferences
-                                                                    .preferences
-                                                                    .length -
+                                                                preferences.length -
                                                                     1
                                                                     ? 'none'
                                                                     : 'block'

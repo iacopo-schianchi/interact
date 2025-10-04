@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { auth } from '../firebase';
 import { useUser } from './UserContext';
-import { fetchPreferences, savePreferences } from '../requests/meetingRequests';
+import { savePreferences } from '../requests/meetingRequests';
 import { useMeeting } from './MeetingContext';
+import { extractPreferences } from '../utils/helpers';
 
 const PreferenceContext = createContext();
 
@@ -18,9 +19,9 @@ export const PreferenceProvider = ({ children }) => {
         setLoading(true);
         if (!meetings[0]) return;
         try {
-            const preferences = await fetchPreferences(
-                meetings[0].id,
-                auth.currentUser.uid
+            const preferences = extractPreferences(
+                auth.currentUser.uid,
+                meetings[0]
             );
             setPreferences(preferences);
             setLastSave(preferences);
@@ -38,14 +39,14 @@ export const PreferenceProvider = ({ children }) => {
         try {
             await savePreferences(
                 preferences,
+                lastSave,
                 meetings[0].id,
                 auth.currentUser.uid
             );
+            setLastSave(preferences);
         } catch (err) {
             console.error(err);
             setError(err.message);
-        } finally {
-            setLastSave(preferences);
         }
     }
 

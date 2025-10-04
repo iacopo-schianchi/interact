@@ -19,7 +19,7 @@ export default function MemberEvents() {
     const [pageContent, setPageContent] = useState();
 
     useEffect(() => {
-        if (!meetings || !meetings?.[0]) return;
+        if (!meetings || !meetings?.[0] || !user.meetings) return;
         const events = meetings[0].events;
 
         if (meetings[0].ended) {
@@ -76,6 +76,8 @@ export default function MemberEvents() {
 function YourEvents({ events, userEvents, meetingId }) {
     const { openModal, closeModal } = useModal();
 
+    console.log(userEvents);
+
     function onCancel(event) {
         closeModal();
         openModal(<NotifyModal event={event} meetingId={meetingId} />);
@@ -91,8 +93,8 @@ function YourEvents({ events, userEvents, meetingId }) {
         .filter(
             (event) =>
                 userEvents?.[event.id] &&
-                !userEvents[event.id].cancelled &&
-                !userEvents[event.id].backup
+                userEvents[event.id].cancelled == false &&
+                userEvents[event.id].backup == false
         )
         .map((event) => (
             <EventCard
@@ -135,13 +137,13 @@ function OpenEvents({ events }) {
         .filter((event) => {
             if (
                 event.participants.some(
-                    (participant) => participant.id === auth.currentUser.uid
+                    (participant) => participant.id == auth.currentUser.uid
                 )
             ) {
                 return false;
             }
             if (
-                !event.backups.some(
+                event.backups.some(
                     (backups) => backups.id === auth.currentUser.uid
                 ) &&
                 event.participants.length < event.totalSpots
@@ -211,22 +213,21 @@ function WeeklyEvents({ events }) {
     }, []);
 
     function addEvent(eventId) {
-        setPreferences((prev) => ({
+        setPreferences((prev) => [
             ...prev,
-            preferences: [
-                ...prev.preferences,
-                {
-                    eventId,
-                    rank: preferences.preferences.length + 1,
-                    friends: [],
-                },
-            ],
-        }));
+            {
+                eventId,
+                rank: preferences.length + 1,
+                friends: [],
+                email: auth.currentUser.email,
+                name: auth.currentUser.displayName,
+            },
+        ]);
     }
 
     function removeEvent(eventId) {
         setPreferences((prev) => {
-            const updated = prev.preferences.filter(
+            const updated = prev.filter(
                 (preference) => preference.eventId !== eventId
             );
 
@@ -235,21 +236,35 @@ function WeeklyEvents({ events }) {
                 rank: idx + 1,
             }));
 
-            return { ...prev, preferences: ranked };
+            return ranked;
         });
+    }
+
+    function undoChanges() {
+        setPreferences(lastSave);
     }
 
     return (
         <div className="event-container">
             {!isEqual(preferences, lastSave) && (
                 <>
-                    <Button
-                        text="Save preferences"
-                        bsIcon="floppy"
-                        type="dark"
-                        onClick={updatePreferences}
-                        customStyles={{ width: 'fit-content' }}
-                    />
+                    <div style={{ display: 'flex', gap: 12 }}>
+                        <Button
+                            text="Save preferences"
+                            bsIcon="floppy"
+                            type="dark"
+                            onClick={updatePreferences}
+                            customStyles={{ width: 'fit-content' }}
+                        />
+
+                        <Button
+                            text="Undo changes"
+                            bsIcon="arrow-counterclockwise"
+                            type="outline"
+                            onClick={undoChanges}
+                            customStyles={{ width: 'fit-content' }}
+                        />
+                    </div>
                     <p style={{ marginBottom: 20 }}>
                         * You must save your preferences to apply changes.
                     </p>
@@ -257,7 +272,7 @@ function WeeklyEvents({ events }) {
             )}
 
             {events.map((event) => {
-                const eventPref = preferences?.preferences?.find(
+                const eventPref = preferences?.find(
                     (preference) => preference.eventId === event.id
                 );
 

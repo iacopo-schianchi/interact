@@ -18,5 +18,4 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
 export const auth = getAuth();
-export const db = getDatabase(app); // temporary; to be removed once all replaced
-export const _db = getFirestore(app);
+export const db = getFirestore(app);

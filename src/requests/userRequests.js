@@ -1,10 +1,9 @@
-import { get } from 'firebase/database';
-import { _db } from '../firebase';
-import { deleteField, doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase';
+import { deleteField, doc, getDoc, updateDoc } from 'firebase/firestore';
 
 export const getRoles = async () => {
     try {
-        const rolesRef = doc(_db, 'roles', 'ids');
+        const rolesRef = doc(db, 'roles', 'ids');
         const rolesSnap = await getDoc(rolesRef);
 
         if (!rolesSnap.exists)
@@ -27,8 +26,9 @@ export const getRoles = async () => {
  */
 export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
     try {
+        console.log(meetingId, eventId);
         const participantRef = doc(
-            _db,
+            db,
             'meetings',
             meetingId,
             'events',
@@ -37,12 +37,6 @@ export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
             'participants'
         );
 
-        if (!participantRef.exists)
-            return {
-                success: false,
-                message: 'Event participation list not found',
-            };
-
         await updateDoc(participantRef, {
             [uid]: {
                 backup: false,
@@ -50,6 +44,8 @@ export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
                 substitutingFor: replacedUid,
             },
         });
+
+        // TODO: fix cache not updating on success
 
         return { success: true };
     } catch (error) {
@@ -65,7 +61,7 @@ export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
 export const removeOfficer = async (meetingId, eventId, uid) => {
     try {
         const participantRef = doc(
-            _db,
+            db,
             'meetings',
             meetingId,
             'events',
@@ -73,12 +69,6 @@ export const removeOfficer = async (meetingId, eventId, uid) => {
             'participationInfo',
             'participants'
         );
-
-        if (!participantRef.exists)
-            return {
-                success: false,
-                message: 'Event participation list not found',
-            };
 
         await updateDoc(participantRef, {
             [uid]: deleteField(),

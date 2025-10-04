@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useUser } from './UserContext';
-import { getAllMeetings, getLastMeeting } from '../requests/meetingRequests';
+import { getMeetings } from '../requests/meetingRequests';
 import { auth } from '../firebase';
 
 const MeetingContext = createContext();
 
 export const MeetingProvider = ({ children }) => {
-    const { user } = useUser();
+    const { user, setUser } = useUser();
     const [meetings, setMeetings] = useState(null);
     const [loading, setLoading] = useState(null);
     const [error, setError] = useState(null);
@@ -16,12 +16,24 @@ export const MeetingProvider = ({ children }) => {
         const roles = user.roles;
         try {
             if (user?.role == 'member') {
-                const lastMeeting = await getLastMeeting(roles);
-                setMeetings([lastMeeting]);
+                const { userMeetings, data: lastMeeting } = await getMeetings(
+                    roles,
+                    1
+                );
+                setMeetings(lastMeeting);
+                setUser((prevUser) => ({
+                    ...prevUser,
+                    meetings: userMeetings ?? {},
+                }));
             } else if (user?.role == 'officer' || user?.role == 'admin') {
-                //TODO: fetch all meetings. Sort meeting state by date
-                const meetings = await getAllMeetings(roles);
+                const { userMeetings, data: meetings } = await getMeetings(
+                    roles
+                );
                 setMeetings(meetings);
+                setUser((prevUser) => ({
+                    ...prevUser,
+                    meetings: userMeetings ?? {},
+                }));
             }
         } catch (err) {
             console.error(err);
@@ -33,7 +45,7 @@ export const MeetingProvider = ({ children }) => {
     }
 
     useEffect(() => {
-        if (user) fetchMeetings();
+        if (user && !user.meetings) fetchMeetings();
     }, [user]);
 
     return (
