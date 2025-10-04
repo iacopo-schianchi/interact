@@ -1,162 +1,17 @@
 import { db, auth } from '../firebase';
-import { getUserRole } from '../utils/helpers';
 import {
     collection,
     deleteDoc,
     deleteField,
     doc,
-    getDoc,
-    getDocs,
-    limit,
-    orderBy,
     runTransaction,
     setDoc,
     Timestamp,
     updateDoc,
     writeBatch,
-    query,
 } from 'firebase/firestore';
 
 // TODO: show error modals for false request function returns
-
-/**
- * Fetches the meetings in order of recency
- *
- * Count: number of meetings fetched
- */
-export const getMeetings = async (roles, count) => {
-    try {
-        // get last meeting
-        const meetingQuery = count
-            ? query(
-                  collection(db, 'meetings'),
-                  orderBy('date', 'asc'),
-                  limit(count)
-              )
-            : query(collection(db, 'meetings'), orderBy('date', 'asc'));
-
-        const meetingSnapshot = await getDocs(meetingQuery);
-
-        if (meetingSnapshot.empty)
-            return { success: false, message: 'No meeting found.' };
-
-        const meetingsData = [];
-
-        const userMeetings = {};
-
-        for (const meetingDoc of meetingSnapshot.docs) {
-            const meeting = {
-                id: meetingDoc.id,
-                ...meetingDoc.data(),
-                date: meetingDoc.data().date.toDate(),
-            };
-
-            const eventsRef = collection(db, 'meetings', meeting.id, 'events');
-            const eventsSnapshot = await getDocs(eventsRef);
-
-            userMeetings[meeting.id] = { events: {} };
-
-            const allEventsData = [];
-
-            for (const eventDoc of eventsSnapshot.docs) {
-                const participationRef = collection(
-                    db,
-                    'meetings',
-                    meeting.id,
-                    'events',
-                    eventDoc.id,
-                    'participationInfo'
-                );
-
-                const participantsDocRef = doc(
-                    participationRef,
-                    'participants'
-                );
-                const preferencesDocRef = doc(participationRef, 'preferences');
-
-                const [participantsSnap, preferencesSnap] = await Promise.all([
-                    getDoc(participantsDocRef),
-                    getDoc(preferencesDocRef),
-                ]);
-
-                const participantsMap = participantsSnap.exists()
-                    ? participantsSnap.data()
-                    : {};
-
-                // set user meetings
-                const [_, userParticipation] = Object.entries(
-                    participantsMap
-                ).find(
-                    ([uid, _participant]) => uid === auth.currentUser.uid
-                ) ?? ['', {}];
-
-                userMeetings[meeting.id].events[eventDoc.id] =
-                    userParticipation;
-
-                const backups = Object.entries(participantsMap)
-                    .filter(
-                        ([_uid, participant]) =>
-                            participant.backup && !participant.cancelled
-                    )
-                    .map(([uid, participant]) => ({
-                        id: uid,
-                        name: participant.name,
-                        email: participant.email,
-                        officer: getUserRole(roles, uid).role == 'officer',
-                    }));
-
-                const participants = Object.entries(participantsMap)
-                    .filter(
-                        ([_uid, participant]) =>
-                            !participant.backup && !participant.cancelled
-                    )
-                    .map(([uid, participant]) => ({
-                        id: uid,
-                        name: participant.name,
-                        email: participant.email,
-                        officer: getUserRole(roles, uid).role == 'officer',
-                        substitutingFor: participant.substitutingFor,
-                    }));
-
-                const cancelled = Object.entries(participantsMap)
-                    .filter(([_uid, participant]) => participant.cancelled)
-                    .map(([uid, participant]) => ({
-                        id: uid,
-                        name: participant.name,
-                        email: participant.email,
-                        officer: getUserRole(roles, uid).role == 'officer',
-                        cancelledDate: participant.cancelledDate,
-                    }));
-
-                const preferences = preferencesSnap.exists()
-                    ? preferencesSnap.data()
-                    : {};
-
-                allEventsData.push({
-                    id: eventDoc.id,
-                    ...eventDoc.data(),
-                    startDate: eventDoc.data().startDate.toDate(),
-                    endDate: eventDoc.data().endDate.toDate(),
-                    preferences,
-                    backups,
-                    participants,
-                    cancelled,
-                });
-            }
-
-            allEventsData.sort((a, b) => {
-                return a.startDate - b.startDate;
-            });
-            meetingsData.push({ ...meeting, events: allEventsData });
-        }
-
-        return { success: true, data: meetingsData, userMeetings };
-    } catch (error) {
-        const msg = `Error fetching meetings: ${error}`;
-        console.error(msg);
-        return { success: false, message: msg };
-    }
-};
 
 /**
  * Deletes a meeting

@@ -38,8 +38,6 @@ export default function Calendar({
         weeks.push(days);
     }
 
-    console.log(weeks);
-
     const changeMonth = (amount) => {
         setCurrentDate(new Date(year, month + amount, 1));
     };

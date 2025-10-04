@@ -17,41 +17,39 @@ import './Events.css';
 import AddEventModal from './modals/AddEventModal';
 
 export default function OfficerEvents() {
-    const {
-        meetings,
-        setMeetings,
-        loading: loadingMeeting,
-        error,
-    } = useMeeting();
+    const { meetings, loading: loadingMeeting, error } = useMeeting();
     const { user, loading: loadingUser } = useUser();
 
     if (loadingUser || loadingMeeting) return <p>Loading...</p>; // TODO: loading spinner
     if (error) return <p>Error: {error}</p>; // TODO: error modal
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;
+    // if (!meetings.events) return <p>Loading meeting events</p>;
 
     return (
         <div className="page officer-events">
             <h1>Meetings</h1>
             <p>Add events under the meetings you want them to be visible in</p>
-            {meetings?.map((meeting, i) => (
-                <Meeting
-                    meeting={meeting}
-                    lastMeetingDate={i === 0 ? null : meetings[i - 1].date}
-                    key={meeting.id}
-                />
-            ))}
+            {meetings?.map(
+                (meeting, i) =>
+                    meeting?.events && (
+                        <Meeting
+                            meeting={meeting}
+                            lastMeetingDate={
+                                i === 0 ? null : meetings[i - 1].date
+                            }
+                            key={meeting.id}
+                        />
+                    )
+            )}
             <CreateMeeting />
         </div>
     );
 }
 
 function Meeting({ meeting, lastMeetingDate }) {
-    const { meetings, setMeetings } = useMeeting();
-    const { user, setUser } = useUser();
     const { openModal, closeModal } = useModal();
 
-    console.log(meeting.date);
     const meetingString = meeting.date.toLocaleString('en-US', {
         month: 'long',
         day: 'numeric',
@@ -62,88 +60,11 @@ function Meeting({ meeting, lastMeetingDate }) {
     async function attend(event) {
         // add event to officer events list
         await signUpForEvent(meeting.id, event.id, auth.currentUser.uid, null);
-
-        // add event to officer participation list in cache
-        setUser((prevUser) => ({
-            ...prevUser,
-            meetings: {
-                ...prevUser.meetings,
-                [meeting.id]: {
-                    ...prevUser.meetings[meeting.id],
-                    events: {
-                        ...prevUser.meetings[meeting.id].events,
-                        [event.id]: { backup: false, cancelled: false },
-                    },
-                },
-            },
-        }));
-
-        // add officer to participant list in cache
-        setMeetings((prevMeetings) =>
-            prevMeetings.map((pm) => {
-                if (pm.id !== meeting.id) return pm;
-                return {
-                    ...pm,
-                    events: pm.events.map((e) => {
-                        if (e.id !== event.id) return e;
-                        return {
-                            ...e,
-                            participants: e.participants.map((p) =>
-                                p.id === user.id
-                                    ? {
-                                          ...p,
-                                          name: auth.currentUser.displayName,
-                                          officer: true,
-                                      }
-                                    : p
-                            ),
-                        };
-                    }),
-                };
-            })
-        );
     }
 
     async function cancel(event) {
         // removes in db
         await removeOfficer(meeting.id, event.id, auth.currentUser.uid);
-
-        // remove event from officer participation list in cache
-        setUser((prevUser) => {
-            const prevMeetings = prevUser.meetings || {};
-            const meetingEntry = prevMeetings[meeting.id] || {};
-            const events = { ...(meetingEntry.events || {}) };
-            delete events[event.id];
-            return {
-                ...prevUser,
-                meetings: {
-                    ...prevMeetings,
-                    [meeting.id]: {
-                        ...meetingEntry,
-                        events,
-                    },
-                },
-            };
-        });
-
-        // remove officer from participant list in cache
-        setMeetings((prevMeetings) =>
-            prevMeetings.map((pm) => {
-                if (pm.id !== meeting.id) return pm;
-                return {
-                    ...pm,
-                    events: pm.events.map((e) => {
-                        if (e.id !== event.id) return e;
-                        return {
-                            ...e,
-                            participants: e.participants.filter(
-                                (p) => p.id !== auth.currentUser.uid
-                            ),
-                        };
-                    }),
-                };
-            })
-        );
     }
 
     function addEvent() {
@@ -157,23 +78,6 @@ function Meeting({ meeting, lastMeetingDate }) {
     async function onDeleteMeeting() {
         const success = await deleteMeeting(meeting.id);
         if (!success) alert('Error deleting meeting'); // TODO: error toasts
-
-        deleteMeetingCache();
-    }
-
-    function deleteMeetingCache() {
-        // remove meeting from cache
-        setMeetings((prevMeetings) =>
-            prevMeetings.filter((pm) => pm.id !== meeting.id)
-        );
-
-        setUser((prevUser) => {
-            const { [meeting.id]: _, ...rest } = prevUser.meetings;
-            return {
-                ...prevUser,
-                meetings: rest,
-            };
-        });
     }
 
     function changeMeetingDate() {
@@ -190,16 +94,9 @@ function Meeting({ meeting, lastMeetingDate }) {
 
                     if (code == 'no_longer_exists') {
                         // TODO: show toast error with msg
-                        deleteMeetingCache();
                         closeModal();
                     }
                     if (!success) return;
-
-                    setMeetings((prevMeetings) =>
-                        prevMeetings.map((pm) =>
-                            pm.id === meeting.id ? { ...pm, date: newDate } : pm
-                        )
-                    );
                 }}
             />
         );
@@ -209,16 +106,9 @@ function Meeting({ meeting, lastMeetingDate }) {
         const { success, message, code } = await endMeeting(meeting.id);
 
         if (!success && code === 'no_longer_exists') {
-            deleteMeetingCache();
             console.error(message);
             return;
         }
-
-        setMeetings((prevMeetings) =>
-            prevMeetings.map((pm) =>
-                pm.id !== meeting.id ? pm : { ...pm, ended: true }
-            )
-        );
     }
 
     const notInProgressButtons = (
@@ -254,39 +144,42 @@ function Meeting({ meeting, lastMeetingDate }) {
                     : notInProgressButtons}
             </div>
             <div className="event-container">
-                {meeting.events.map((event) => (
-                    <EventCard
-                        key={event.id}
-                        event={event}
-                        actions={
-                            <>
-                                {event.participants.find(
-                                    (p) => p.id == auth.currentUser.uid
-                                ) ? (
-                                    <Button
-                                        text="Don't attend"
-                                        bsIcon="dash-circle"
-                                        type="dark"
-                                        onClick={() => cancel(event)}
-                                    />
-                                ) : (
-                                    <Button
-                                        text="Attend"
-                                        bsIcon="circle"
-                                        type="outline"
-                                        onClick={() => attend(event)}
-                                    />
-                                )}
-                                <Button
-                                    text="Edit"
-                                    bsIcon="pencil-square"
-                                    type="outline"
-                                    onClick={() => editEvent(event)}
-                                />
-                            </>
-                        }
-                    />
-                ))}
+                {meeting.events.map(
+                    (event) =>
+                        event.participants && (
+                            <EventCard
+                                key={event.id}
+                                event={event}
+                                actions={
+                                    <>
+                                        {event.participants.find(
+                                            (p) => p.id == auth.currentUser.uid
+                                        ) ? (
+                                            <Button
+                                                text="Don't attend"
+                                                bsIcon="dash-circle"
+                                                type="dark"
+                                                onClick={() => cancel(event)}
+                                            />
+                                        ) : (
+                                            <Button
+                                                text="Attend"
+                                                bsIcon="circle"
+                                                type="outline"
+                                                onClick={() => attend(event)}
+                                            />
+                                        )}
+                                        <Button
+                                            text="Edit"
+                                            bsIcon="pencil-square"
+                                            type="outline"
+                                            onClick={() => editEvent(event)}
+                                        />
+                                    </>
+                                }
+                            />
+                        )
+                )}
                 <Button
                     text="Add event"
                     bsIcon="plus"
@@ -302,12 +195,10 @@ function Meeting({ meeting, lastMeetingDate }) {
 }
 
 function CreateMeeting() {
-    const { meetings, setMeetings } = useMeeting();
-    const { user, setUser } = useUser();
+    const { meetings } = useMeeting();
     const { openModal } = useModal();
 
     function addMeeting() {
-        console.log(meetings[meetings.length - 1].date);
         const lastMeeting = meetings[meetings.length - 1]
             ? meetings[meetings.length - 1].date
             : new Date();
@@ -332,27 +223,6 @@ function CreateMeeting() {
                         alert('An error occurred while creating this meeting'); // TODO: error toasts
                         return;
                     }
-
-                    setMeetings((prev) => [
-                        ...prev,
-                        {
-                            id: newUUID,
-                            date: date,
-                            ended: false,
-                            events: [],
-                        },
-                    ]);
-
-                    setUser((prev) => ({
-                        ...prev,
-                        meetings: {
-                            ...prev.meetings,
-                            [newUUID]: {
-                                events: {},
-                                preferences: [],
-                            },
-                        },
-                    }));
                 }}
                 defaultDate={nextTuesday}
                 minDate={lastMeeting}

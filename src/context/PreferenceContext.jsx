@@ -17,12 +17,23 @@ export const PreferenceProvider = ({ children }) => {
 
     async function loadPreferences() {
         setLoading(true);
-        if (!meetings[0]) return;
+        console.log(meetings[0]);
+        if (
+            !meetings[0] ||
+            !meetings[0].events ||
+            !meetings[0].events.every(
+                (event) =>
+                    event.preferences !== undefined &&
+                    event.preferences !== null
+            )
+        )
+            return;
         try {
             const preferences = extractPreferences(
                 auth.currentUser.uid,
                 meetings[0]
             );
+            console.log(preferences);
             setPreferences(preferences);
             setLastSave(preferences);
         } catch (err) {

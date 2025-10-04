@@ -8,7 +8,6 @@ import { auth } from '../../../../firebase';
 import { useUser } from '../../../../context/UserContext';
 
 export default function NotifyModal({ event, meetingId }) {
-    const { setUser } = useUser();
     const { closeModal } = useModal();
     const { meetings } = useMeeting();
 
@@ -36,24 +35,6 @@ Click this link to sign up: [TODO: add link]`;
 
         window.open(mailtoLink, '_blank');
         await cancelEvent(meetings[0].id, event.id, auth.currentUser.uid);
-
-        // update user to set event to cancelled
-        setUser((prev) => ({
-            ...prev,
-            meetings: {
-                ...prev.meetings,
-                [meetingId]: {
-                    ...prev.meetings[meetingId],
-                    events: {
-                        ...prev.meetings[meetingId].events,
-                        [event.id]: {
-                            ...prev.meetings[meetingId].events[event.id],
-                            cancelled: true,
-                        },
-                    },
-                },
-            },
-        }));
 
         closeModal();
     }

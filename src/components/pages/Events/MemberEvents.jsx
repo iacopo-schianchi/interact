@@ -76,8 +76,6 @@ export default function MemberEvents() {
 function YourEvents({ events, userEvents, meetingId }) {
     const { openModal, closeModal } = useModal();
 
-    console.log(userEvents);
-
     function onCancel(event) {
         closeModal();
         openModal(<NotifyModal event={event} meetingId={meetingId} />);

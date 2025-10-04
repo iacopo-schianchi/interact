@@ -26,7 +26,6 @@ export const getRoles = async () => {
  */
 export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
     try {
-        console.log(meetingId, eventId);
         const participantRef = doc(
             db,
             'meetings',

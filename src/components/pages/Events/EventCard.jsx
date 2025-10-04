@@ -35,8 +35,8 @@ export default function EventCard({ event, actions }) {
         hour12: true,
     });
 
-    const officerString = event.participants
-        .filter((participant) => participant.officer)
+    const officerString = event?.participants
+        ?.filter((participant) => participant.officer)
         .map((officer) => officer.name)
         .join(', ');
 

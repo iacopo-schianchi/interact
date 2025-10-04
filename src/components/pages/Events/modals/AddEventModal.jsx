@@ -12,8 +12,6 @@ import {
 } from '../../../../requests/meetingRequests';
 import { v4 as uuidv4 } from 'uuid';
 import { useModal } from '../../../../context/ModalContext';
-import { useMeeting } from '../../../../context/MeetingContext';
-import { useUser } from '../../../../context/UserContext';
 
 export default function AddEventModal({ meetingId, event = null }) {
     const [selectingDate, setSelectingDate] = useState(false);
@@ -42,8 +40,6 @@ export default function AddEventModal({ meetingId, event = null }) {
 
     const [eventData, setEventData] = useState(defaultValues);
     const { closeModal } = useModal();
-    const { setMeetings } = useMeeting();
-    const { setUser } = useUser();
 
     function onDateSelected(date) {
         handleChange('startDate', date);
@@ -94,58 +90,12 @@ export default function AddEventModal({ meetingId, event = null }) {
             );
             if (code == 'no_longer_exists') {
                 // TODO: show toast with "message"
-                deleteEventCache();
                 closeModal();
             }
             if (!success) return;
-            // Change meeting cache
-            const cacheEventData = {
-                ...formattedEventData,
-                id: event.id,
-                participants: event.participants,
-                cancelled: event.cancelled,
-                backups: event.backups,
-            };
-
-            setMeetings((prevMeetings) =>
-                prevMeetings.map((pm) =>
-                    pm.id === meetingId
-                        ? {
-                              ...pm,
-                              events: pm.events
-                                  .map((e) =>
-                                      e.id === event.id ? cacheEventData : e
-                                  )
-                                  .sort((a, b) => a.startDate - b.startDate),
-                          }
-                        : pm
-                )
-            );
         } else {
             const eventUUID = uuidv4();
             await createEvent(meetingId, formattedEventData, eventUUID);
-
-            // Add to meeting cache
-            const cacheEventData = {
-                ...formattedEventData,
-                id: eventUUID,
-                participants: [],
-                cancelled: [],
-                backups: [],
-            };
-
-            setMeetings((prevMeetings) =>
-                prevMeetings.map((pm) =>
-                    pm.id === meetingId
-                        ? {
-                              ...pm,
-                              events: [...pm.events, cacheEventData].sort(
-                                  (a, b) => a.startDate - b.startDate
-                              ),
-                          }
-                        : pm
-                )
-            );
         }
 
         closeModal();
@@ -179,43 +129,9 @@ export default function AddEventModal({ meetingId, event = null }) {
         );
     }
 
-    function deleteEventCache() {
-        // remove from meetings
-        setMeetings((prevMeetings) =>
-            prevMeetings.map((pm) =>
-                pm.id === meetingId
-                    ? {
-                          ...pm,
-                          events: pm.events.filter((e) => e.id !== event.id),
-                      }
-                    : pm
-            )
-        );
-
-        // remove from user
-        setUser((prevUser) => {
-            const prevMeetings = prevUser.meetings || {};
-            const meetingEntry = prevMeetings[meetingId] || {};
-            const events = { ...(meetingEntry.events || {}) };
-            delete events[event.id];
-            return {
-                ...prevUser,
-                meetings: {
-                    ...prevMeetings,
-                    [meetingId]: {
-                        ...meetingEntry,
-                        events,
-                    },
-                },
-            };
-        });
-    }
-
     async function onDelete() {
         if (event) {
             await deleteEvent(meetingId, event.id);
-
-            deleteEventCache();
         }
         closeModal();
         return;
@@ -236,7 +152,7 @@ export default function AddEventModal({ meetingId, event = null }) {
             title="Add event"
             actions={
                 <>
-                    {saveButton} {deleteButton}
+                    {saveButton} {event && deleteButton}
                 </>
             }
             closeByClickingOverlay={false}

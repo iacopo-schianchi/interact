@@ -17,13 +17,7 @@ export const UserProvider = ({ children }) => {
         try {
             const roleData = await getRoles();
             const userRole = getUserRole(roleData, firebaseUser.uid);
-            setUser({
-                roles: roleData,
-                events: {},
-                name: 'Temp name',
-                email: 'temp@email.com',
-                ...userRole,
-            });
+            setUser({ roles: roleData, ...userRole });
         } catch (err) {
             setError(err.message);
             setUser(null);

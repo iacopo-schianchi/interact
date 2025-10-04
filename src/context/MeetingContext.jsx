@@ -1,52 +1,208 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useUser } from './UserContext';
-import { getMeetings } from '../requests/meetingRequests';
 import { auth } from '../firebase';
+import {
+    subscribeToMeetings,
+    subscribeToMeetingEvents,
+    subscribeToEventParticipation,
+} from '../requests/meetingListeners.js';
+import { getUserRole } from '../utils/helpers.js';
 
 const MeetingContext = createContext();
 
 export const MeetingProvider = ({ children }) => {
     const { user, setUser } = useUser();
     const [meetings, setMeetings] = useState(null);
-    const [loading, setLoading] = useState(null);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    async function fetchMeetings() {
-        setLoading(true);
-        const roles = user.roles;
-        try {
-            if (user?.role == 'member') {
-                const { userMeetings, data: lastMeeting } = await getMeetings(
-                    roles,
-                    1
-                );
-                setMeetings(lastMeeting);
-                setUser((prevUser) => ({
-                    ...prevUser,
-                    meetings: userMeetings ?? {},
-                }));
-            } else if (user?.role == 'officer' || user?.role == 'admin') {
-                const { userMeetings, data: meetings } = await getMeetings(
-                    roles
-                );
-                setMeetings(meetings);
-                setUser((prevUser) => ({
-                    ...prevUser,
-                    meetings: userMeetings ?? {},
-                }));
-            }
-        } catch (err) {
-            console.error(err);
-            setError(err.message);
-            setMeetings(null);
-        } finally {
-            setLoading(false);
-        }
-    }
-
     useEffect(() => {
-        if (user && !user.meetings) fetchMeetings();
-    }, [user]);
+        if (!user?.role) return;
+
+        let unsubscribeMeetings = null;
+        const eventUnsubscribers = {};
+        const participationUnsubscribers = {};
+
+        setLoading(true);
+
+        const limitCount = user.role === 'member' ? 1 : undefined;
+        const roles = user.roles;
+
+        unsubscribeMeetings = subscribeToMeetings(
+            limitCount,
+            (fetchedMeetings) => {
+                setMeetings(fetchedMeetings);
+
+                Object.values(eventUnsubscribers).forEach((fn) => fn());
+                Object.values(participationUnsubscribers).forEach((fn) => fn());
+
+                const newUserMeetings = {};
+
+                fetchedMeetings.forEach((meeting) => {
+                    eventUnsubscribers[meeting.id] = subscribeToMeetingEvents(
+                        meeting.id,
+                        (events) => {
+                            setMeetings((prev) =>
+                                prev.map((m) =>
+                                    m.id === meeting.id ? { ...m, events } : m
+                                )
+                            );
+
+                            events.forEach((event) => {
+                                participationUnsubscribers[
+                                    `${meeting.id}-${event.id}`
+                                ] = subscribeToEventParticipation(
+                                    meeting.id,
+                                    event.id,
+                                    (update) => {
+                                        if (update.type == 'participants') {
+                                            const participantsMap = update.data;
+
+                                            const backups = Object.entries(
+                                                participantsMap
+                                            )
+                                                .filter(
+                                                    ([_, p]) =>
+                                                        p.backup && !p.cancelled
+                                                )
+                                                .map(([uid, p]) => ({
+                                                    id: uid,
+                                                    name: p.name,
+                                                    email: p.email,
+                                                    officer:
+                                                        getUserRole(roles, uid)
+                                                            ?.role ===
+                                                        'officer',
+                                                }));
+
+                                            const participants = Object.entries(
+                                                participantsMap
+                                            )
+                                                .filter(
+                                                    ([_, p]) =>
+                                                        !p.backup &&
+                                                        !p.cancelled
+                                                )
+                                                .map(([uid, p]) => ({
+                                                    id: uid,
+                                                    name: p.name,
+                                                    email: p.email,
+                                                    officer:
+                                                        getUserRole(roles, uid)
+                                                            ?.role ===
+                                                        'officer',
+                                                    substitutingFor:
+                                                        p.substitutingFor,
+                                                }));
+
+                                            const cancelled = Object.entries(
+                                                participantsMap
+                                            )
+                                                .filter(([_, p]) => p.cancelled)
+                                                .map(([uid, p]) => ({
+                                                    id: uid,
+                                                    name: p.name,
+                                                    email: p.email,
+                                                    officer:
+                                                        getUserRole(roles, uid)
+                                                            ?.role ===
+                                                        'officer',
+                                                    cancelledDate:
+                                                        p.cancelledDate,
+                                                }));
+
+                                            setMeetings((prev) =>
+                                                prev.map((m) =>
+                                                    m.id === meeting.id
+                                                        ? {
+                                                              ...m,
+                                                              events: m.events.map(
+                                                                  (e) =>
+                                                                      e.id ===
+                                                                      event.id
+                                                                          ? {
+                                                                                ...e,
+                                                                                participants,
+                                                                                backups,
+                                                                                cancelled,
+                                                                            }
+                                                                          : e
+                                                              ),
+                                                          }
+                                                        : m
+                                                )
+                                            );
+
+                                            const [_, userParticipation] =
+                                                Object.entries(
+                                                    participantsMap
+                                                ).find(
+                                                    ([uid]) =>
+                                                        uid ===
+                                                        auth.currentUser.uid
+                                                ) ?? ['', {}];
+
+                                            newUserMeetings[meeting.id] = {
+                                                events: {
+                                                    ...newUserMeetings[
+                                                        meeting.id
+                                                    ]?.events,
+                                                    [event.id]:
+                                                        userParticipation,
+                                                },
+                                            };
+                                            setUser((prevUser) => ({
+                                                ...prevUser,
+                                                meetings: newUserMeetings,
+                                            }));
+                                        }
+
+                                        if (update.type === 'preferences') {
+                                            const preferencesMap = update.data;
+                                            setMeetings((prev) =>
+                                                prev.map((m) =>
+                                                    m.id === meeting.id
+                                                        ? {
+                                                              ...m,
+                                                              events: m.events.map(
+                                                                  (e) =>
+                                                                      e.id ===
+                                                                      event.id
+                                                                          ? {
+                                                                                ...e,
+                                                                                preferences:
+                                                                                    preferencesMap,
+                                                                            }
+                                                                          : e
+                                                              ),
+                                                          }
+                                                        : m
+                                                )
+                                            );
+                                        }
+                                    },
+                                    (err) => setError(err.message)
+                                );
+                            });
+                        },
+                        (err) => setError(err.message)
+                    );
+                });
+
+                setLoading(false);
+            },
+            (err) => {
+                setError(err.message);
+                setLoading(false);
+            }
+        );
+
+        return () => {
+            if (unsubscribeMeetings) unsubscribeMeetings();
+            Object.values(eventUnsubscribers).forEach((fn) => fn());
+            Object.values(participationUnsubscribers).forEach((fn) => fn());
+        };
+    }, [user?.role]);
 
     return (
         <MeetingContext.Provider
@@ -55,7 +211,7 @@ export const MeetingProvider = ({ children }) => {
                 setMeetings,
                 loading,
                 error,
-                refetch: fetchMeetings,
+                refetch: () => {},
             }}
         >
             {children}
@@ -66,7 +222,7 @@ export const MeetingProvider = ({ children }) => {
 export const useMeeting = () => {
     const context = useContext(MeetingContext);
     if (context === undefined) {
-        throw new Error('useUser must be used within a UserProvider');
+        throw new Error('useMeeting must be used within a MeetingProvider');
     }
     return context;
 };

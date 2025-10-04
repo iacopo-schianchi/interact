@@ -10,7 +10,6 @@ import { signUpForEvent } from '../../../../requests/userRequests';
 import { auth } from '../../../../firebase';
 
 export default function SignUpModal({ event }) {
-    const { setUser } = useUser();
     const { meetings } = useMeeting();
     const { closeModal } = useModal();
     const [subId, setSubId] = useState(
@@ -65,25 +64,6 @@ Click this link to sign up: [TODO: add link]`;
         );
 
         if (!success) return;
-
-        // update user to set event to cancelled
-        setUser((prev) => ({
-            ...prev,
-            meetings: {
-                ...prev.meetings,
-                [meetingId]: {
-                    ...prev.meetings[meetingId],
-                    events: {
-                        ...prev.meetings[meetingId].events,
-                        [event.id]: {
-                            backup: false,
-                            cancelled: false,
-                            substituingFor: subId,
-                        },
-                    },
-                },
-            },
-        }));
 
         closeModal();
     }
