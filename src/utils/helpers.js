@@ -1,3 +1,6 @@
+import { collection, deleteDoc, getDocs, writeBatch } from 'firebase/firestore';
+import { db } from '../firebase';
+
 export function mapToArray(map) {
     return Object.entries(map).map(([key, value]) => ({
         id: key,
@@ -50,4 +53,38 @@ export const extractPreferences = (uid, meeting) => {
     });
 
     return preferences;
+};
+
+export const deleteMeetingRecursively = async (docRef) => {
+    const eventsColRef = collection(docRef, 'events');
+    const eventsSnapshot = await getDocs(eventsColRef);
+
+    for (const eventDoc of eventsSnapshot.docs) {
+        const participationColRef = collection(
+            eventDoc.ref,
+            'participationInfo'
+        );
+        const participationSnapshot = await getDocs(participationColRef);
+
+        const batch = writeBatch(db);
+        participationSnapshot.forEach((pDoc) => batch.delete(pDoc.ref));
+        await batch.commit();
+
+        await deleteDoc(eventDoc.ref);
+    }
+
+    await deleteDoc(docRef);
+};
+
+export const deleteEventRecursively = async (eventRef) => {
+    const participationColRef = collection(eventRef, 'participationInfo');
+    const participationSnapshot = await getDocs(participationColRef);
+
+    if (!participationSnapshot.empty) {
+        const batch = writeBatch(db);
+        participationSnapshot.forEach((pDoc) => batch.delete(pDoc.ref));
+        await batch.commit();
+    }
+
+    await deleteDoc(eventRef);
 };

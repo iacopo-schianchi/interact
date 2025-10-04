@@ -1,7 +1,6 @@
 import { db, auth } from '../firebase';
 import {
     collection,
-    deleteDoc,
     deleteField,
     doc,
     runTransaction,
@@ -10,6 +9,10 @@ import {
     updateDoc,
     writeBatch,
 } from 'firebase/firestore';
+import {
+    deleteEventRecursively,
+    deleteMeetingRecursively,
+} from '../utils/helpers';
 
 // TODO: show error modals for false request function returns
 
@@ -20,7 +23,7 @@ export const deleteMeeting = async (meetingId) => {
     try {
         const meetingRef = doc(db, 'meetings', meetingId);
 
-        await deleteDoc(meetingRef);
+        await deleteMeetingRecursively(meetingRef);
 
         return { success: true };
     } catch (error) {
@@ -257,7 +260,7 @@ export const deleteEvent = async (meetingId, eventId) => {
     try {
         const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
 
-        await deleteDoc(eventRef);
+        await deleteEventRecursively(eventRef);
 
         return { success: true };
     } catch (error) {
