@@ -1,4 +1,4 @@
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import { deleteField, doc, getDoc, updateDoc } from 'firebase/firestore';
 
 export const getRoles = async () => {
@@ -76,6 +76,33 @@ export const removeOfficer = async (meetingId, eventId, uid) => {
         return { success: true };
     } catch (error) {
         const msg = `Error removing officer: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+};
+
+/**
+ * Creates stats item for user
+ */
+export const createStatistics = async (uid, name, email) => {
+    try {
+        const statisticsRef = doc(db, 'statistics', 'users');
+
+        await updateDoc(statisticsRef, {
+            [uid]: {
+                name,
+                email,
+                events: 0,
+                volunteerMinutes: 0,
+            },
+        });
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error creating statistics: ${error}`;
         console.error(msg);
         return {
             success: false,
