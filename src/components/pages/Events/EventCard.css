@@ -136,11 +136,14 @@
         width: 100%;
         flex-direction: row;
         justify-content: space-between;
-        align-items: center;
+        align-items: start;
+        flex-wrap: wrap;
+        gap: 10px;
     }
 
     .event-card .actions-container .button-container {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
         gap: 10px;
     }

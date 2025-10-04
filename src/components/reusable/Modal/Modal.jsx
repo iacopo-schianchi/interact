@@ -1,5 +1,5 @@
 import { useModal } from '../../../context/ModalContext';
-import './styles/Modal.css';
+import './Modal.css';
 
 export default function Modal({
     title,

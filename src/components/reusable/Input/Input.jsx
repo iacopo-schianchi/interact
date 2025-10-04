@@ -14,7 +14,7 @@ export default function Input({
 }) {
     return (
         <div className="input-container">
-            <p>{label}</p>
+            {label && <p>{label}</p>}
             {multiline ? (
                 <textarea
                     placeholder={placeholder}

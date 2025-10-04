@@ -1,0 +1,23 @@
+.add-friend-container {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.friend-container {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.friend-card {
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: var(--medium-radius);
+    border-style: solid;
+    border-color: var(--border-color);
+    border-width: 1px;
+}

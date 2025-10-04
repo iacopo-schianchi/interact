@@ -12,6 +12,7 @@ import CancelModal from './modals/CancelModal';
 import NotifyModal from './modals/NotifyModal';
 import { useUser } from '../../../context/UserContext';
 import SignUpModal from './modals/SignUpModal';
+import EditFriendsModal from './modals/EditFriendsModal';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
@@ -246,7 +247,7 @@ function WeeklyEvents({ events }) {
         <div className="event-container">
             {!isEqual(preferences, lastSave) && (
                 <>
-                    <div style={{ display: 'flex', gap: 12 }}>
+                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                         <Button
                             text="Save preferences"
                             bsIcon="floppy"
@@ -299,6 +300,23 @@ function WeeklyEvents({ events }) {
                                                         setPreferences
                                                     }
                                                     events={events}
+                                                />
+                                            )
+                                        }
+                                    />,
+
+                                    <Button
+                                        text="Edit friends"
+                                        bsIcon="pencil-square"
+                                        type="outline"
+                                        onClick={() =>
+                                            openModal(
+                                                <EditFriendsModal
+                                                    eventId={event.id}
+                                                    preferences={preferences}
+                                                    setPreferences={
+                                                        setPreferences
+                                                    }
                                                 />
                                             )
                                         }

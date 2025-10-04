@@ -110,3 +110,26 @@ export const createStatistics = async (uid, name, email) => {
         };
     }
 };
+
+/**
+ * Gets all other users' info and statistics
+ */
+export const getAllUsers = async () => {
+    try {
+        const statisticsRef = doc(db, 'statistics', 'users');
+        const statisticsSnap = await getDoc(statisticsRef);
+
+        if (!statisticsSnap.exists) {
+            return { success: false, message: 'Member statistics not found' };
+        }
+
+        return { success: true, data: statisticsSnap.data() };
+    } catch (error) {
+        const msg = `Error creating statistics: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+};

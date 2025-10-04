@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { getRoles } from '../requests/userRequests';
+import { getAllUsers, getRoles } from '../requests/userRequests';
 import { auth } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { getUserRole } from '../utils/helpers';
@@ -17,7 +17,11 @@ export const UserProvider = ({ children }) => {
         try {
             const roleData = await getRoles();
             const userRole = getUserRole(roleData, firebaseUser.uid);
-            setUser({ roles: roleData, ...userRole });
+
+            const { data: allUserStatistics } = await getAllUsers();
+            console.log(allUserStatistics);
+
+            setUser({ roles: roleData, ...userRole, allUserStatistics });
         } catch (err) {
             setError(err.message);
             setUser(null);
