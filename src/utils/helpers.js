@@ -1,5 +1,7 @@
 import { collection, deleteDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
+import solver from 'javascript-lp-solver';
+import seedrandom from 'seedrandom';
 
 export function mapToArray(map) {
     return Object.entries(map).map(([key, value]) => ({
@@ -87,4 +89,240 @@ export const deleteEventRecursively = async (eventRef) => {
     }
 
     await deleteDoc(eventRef);
+};
+
+function solveILP({ nodes, weights, succ }, max_size) {
+    const model1 = {
+        optimize: 'card',
+        opType: 'max',
+        constraints: {},
+        variables: {},
+        binaries: {},
+    };
+
+    model1.constraints.size = { max: max_size };
+
+    for (const v of nodes) {
+        const name = `x_${v}`;
+        model1.variables[name] = { card: 1, size: 1 };
+        model1.binaries[name] = 1;
+    }
+
+    for (const v of nodes) {
+        const outs = succ[v];
+        if (!outs || outs.length === 0) continue;
+
+        const cname = `succ_${v}`;
+        model1.constraints[cname] = { max: 0 };
+
+        if (!model1.variables[`x_${v}`][cname]) {
+            model1.variables[`x_${v}`][cname] = 0;
+        }
+        model1.variables[`x_${v}`][cname] += 1;
+
+        for (const u of outs) {
+            const uname = `x_${u}`;
+            if (!model1.variables[uname][cname]) {
+                model1.variables[uname][cname] = 0;
+            }
+            model1.variables[uname][cname] -= 1;
+        }
+    }
+
+    const res1 = solver.Solve(model1);
+    let k_star = 0;
+    for (const v of nodes) if ((res1[`x_${v}`] || 0) > 0.5) k_star++;
+
+    const model2 = {
+        optimize: 'weight',
+        opType: 'min',
+        constraints: {},
+        variables: {},
+        binaries: {},
+    };
+
+    model2.constraints.size = { equal: k_star };
+
+    for (const v of nodes) {
+        const name = `x2_${v}`;
+        model2.variables[name] = { weight: weights[v], size: 1 };
+        model2.binaries[name] = 1;
+    }
+
+    for (const v of nodes) {
+        const outs = succ[v];
+        if (!outs || outs.length === 0) continue;
+
+        const cname = `succ_${v}`;
+        model2.constraints[cname] = { max: 0 };
+
+        if (!model2.variables[`x2_${v}`][cname]) {
+            model2.variables[`x2_${v}`][cname] = 0;
+        }
+        model2.variables[`x2_${v}`][cname] += 1;
+
+        for (const u of outs) {
+            const uname = `x2_${u}`;
+            if (!model2.variables[uname][cname]) {
+                model2.variables[uname][cname] = 0;
+            }
+            model2.variables[uname][cname] -= 1;
+        }
+    }
+
+    const res2 = solver.Solve(model2);
+
+    const selected = [];
+    let totalWeight = 0;
+    for (const v of nodes) {
+        const vn = `x2_${v}`;
+        const val = res2[vn] || 0;
+        if (val > 0.5) {
+            selected.push(v);
+            totalWeight += weights[v];
+        }
+    }
+
+    return selected;
+}
+
+/**
+ * Converts event preferences to graph
+ *
+ * eventPreferences: { [uid]: {rank, friends}, ... }
+ */
+const eventToGraph = (eventPreferences, seed) => {
+    // sort using seed for deterministic results
+    const rng = seedrandom(seed);
+    const nodes = seededShuffle(Object.keys(eventPreferences), rng);
+
+    const weights = {};
+    nodes.forEach((node) => (weights[node] = eventPreferences[node].rank));
+    const edges = [];
+    for (const node of nodes) {
+        for (const friend of eventPreferences[node].friends) {
+            if (!nodes.includes(friend)) continue;
+            edges.push([node, friend]);
+        }
+    }
+    const succ = {};
+    nodes.forEach((v) => (succ[v] = []));
+    edges.forEach(([u, v]) => succ[u].push(v));
+    return { nodes, weights, edges, succ };
+};
+
+function seededShuffle(inputArray, rng) {
+    const array = [...inputArray];
+    for (let i = array.length - 1; i > 0; i--) {
+        let j = Math.floor(rng() * (i + 1));
+
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+export const normalizeRankings = (eventPreferencesArray) => {
+    if (!Array.isArray(eventPreferencesArray)) return eventPreferencesArray;
+
+    const eventsCopy = eventPreferencesArray.map((ev) => {
+        const prefs = ev.preferences || {};
+        const prefsCopy = {};
+        Object.keys(prefs).forEach((uid) => {
+            prefsCopy[uid] = { ...prefs[uid] };
+        });
+        return { ...ev, preferences: prefsCopy };
+    });
+
+    const uidMap = {};
+    eventsCopy.forEach((ev, idx) => {
+        const prefs = ev.preferences || {};
+        Object.keys(prefs).forEach((uid) => {
+            const rawRank = prefs[uid] && prefs[uid].rank;
+            const rank =
+                typeof rawRank === 'number' && isFinite(rawRank)
+                    ? rawRank
+                    : Number.POSITIVE_INFINITY;
+            if (!uidMap[uid]) uidMap[uid] = [];
+            uidMap[uid].push({ eventIndex: idx, eventId: ev.eventId, rank });
+        });
+    });
+
+    Object.keys(uidMap).forEach((uid) => {
+        const list = uidMap[uid];
+        list.sort((a, b) => {
+            if (a.rank !== b.rank) return a.rank - b.rank;
+            if (a.eventId != null && b.eventId != null)
+                return String(a.eventId).localeCompare(String(b.eventId));
+            return a.eventIndex - b.eventIndex;
+        });
+
+        for (let i = 0; i < list.length; i++) {
+            const assignedRank = i + 1;
+            const evIdx = list[i].eventIndex;
+            if (!eventsCopy[evIdx].preferences)
+                eventsCopy[evIdx].preferences = {};
+            if (!eventsCopy[evIdx].preferences[uid])
+                eventsCopy[evIdx].preferences[uid] = {};
+            eventsCopy[evIdx].preferences[uid].rank = assignedRank;
+        }
+    });
+
+    return eventsCopy;
+};
+
+export const assignToEvent = (preferences, totalSpots, meetingId) => {
+    const G = eventToGraph(preferences, meetingId);
+    const assigned = solveILP(G, totalSpots);
+    const backups = G.nodes.filter((v) => !assigned.includes(v));
+
+    return { assigned, backups };
+};
+
+/**
+ * Determines event assignment
+ *
+ * eventPreferences:
+ * [{ eventId: <...>, preferences: { uid: <email, friends, name, rank> }, totalSpots: <...> }, ...]
+ *
+ * Output:
+ * {
+ *  [eventId]: {participants: [uid1, uid2], backups: [uid3]}
+ * }
+ */
+export const assignEvents = (eventPreferencesInput, meetingId) => {
+    const eventPreferences = normalizeRankings(eventPreferencesInput);
+    const eventAssignment = {};
+
+    // assign for each event
+    for (const event of eventPreferences) {
+        const { assigned, backups } = assignToEvent(
+            event.preferences,
+            event.totalSpots,
+            meetingId
+        );
+        eventAssignment[event.eventId] = { participants: assigned, backups };
+
+        // improve rank of lower ranked events for backups
+        for (const b of backups) {
+            const rankInThis =
+                event.preferences &&
+                event.preferences[b] &&
+                event.preferences[b].rank;
+            if (typeof rankInThis !== 'number' || !isFinite(rankInThis))
+                continue;
+
+            for (const otherEv of eventPreferences) {
+                if (otherEv.eventId === event.eventId) continue;
+                if (!otherEv.preferences || !otherEv.preferences[b]) continue;
+                const otherRank = otherEv.preferences[b].rank;
+                if (typeof otherRank !== 'number' || !isFinite(otherRank))
+                    continue;
+                if (otherRank > rankInThis) {
+                    otherEv.preferences[b].rank = Math.max(1, otherRank - 1);
+                }
+            }
+        }
+    }
+
+    return eventAssignment;
 };

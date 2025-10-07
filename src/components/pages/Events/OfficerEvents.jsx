@@ -15,6 +15,7 @@ import EventCard from './EventCard';
 import { v4 as uuidv4 } from 'uuid';
 import './Events.css';
 import AddEventModal from './modals/AddEventModal';
+import { assignEvents } from '../../../utils/helpers';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -24,7 +25,6 @@ export default function OfficerEvents() {
     if (error) return <p>Error: {error}</p>; // TODO: error modal
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;
-    // if (!meetings.events) return <p>Loading meeting events</p>;
 
     return (
         <div className="page officer-events">
@@ -103,7 +103,19 @@ function Meeting({ meeting, lastMeetingDate }) {
     }
 
     async function onEndMeeting() {
-        const { success, message, code } = await endMeeting(meeting.id);
+        const eventPreferences = meeting.events.map((event) => ({
+            eventId: event.id,
+            totalSpots: event.totalSpots - event.participants.length,
+            preferences: event.preferences,
+        }));
+
+        const eventAssignments = assignEvents(eventPreferences, meeting.id);
+        console.log('Assigning events: ', eventAssignments);
+
+        const { success, message, code } = await endMeeting(
+            meeting.id,
+            eventAssignments
+        );
 
         if (!success && code === 'no_longer_exists') {
             console.error(message);

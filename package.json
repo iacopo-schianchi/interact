@@ -13,10 +13,13 @@
     "@hello-pangea/dnd": "^18.0.1",
     "bootstrap-icons": "^1.13.1",
     "firebase": "^12.2.1",
+    "javascript-lp-solver": "^0.4.24",
     "lodash": "^4.17.21",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
+    "react-plotly.js": "^2.6.0",
     "react-router-dom": "^7.8.2",
+    "seedrandom": "^3.0.5",
     "uuid": "^13.0.0"
   },
   "devDependencies": {

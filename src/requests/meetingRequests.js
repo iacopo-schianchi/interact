@@ -272,12 +272,51 @@ export const deleteEvent = async (meetingId, eventId) => {
 
 /**
  * Ends a meeting
+ *
+ * TODO: delete 2 meetings back
  */
-export const endMeeting = async (meetingId) => {
+export const endMeeting = async (meetingId, eventAssignment) => {
     try {
         const meetingRef = doc(db, 'meetings', meetingId);
 
-        await updateDoc(meetingRef, { ended: true });
+        await runTransaction(db, async (transaction) => {
+            transaction.set(meetingRef, { ended: true }, { merge: true });
+
+            for (const [eventId, { participants, backups }] of Object.entries(
+                eventAssignment
+            )) {
+                const participantsRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    eventId,
+                    'participationInfo',
+                    'participants'
+                );
+
+                const backupMap = {};
+                (backups || []).forEach((backup) => {
+                    backupMap[backup] = {
+                        backup: true,
+                        cancelled: false,
+                    };
+                });
+
+                const participantMap = {};
+                (participants || []).forEach((participant) => {
+                    participantMap[participant] = {
+                        backup: false,
+                        cancelled: false,
+                        substitutingFor: null,
+                    };
+                });
+
+                const updateData = { ...backupMap, ...participantMap };
+
+                transaction.set(participantsRef, updateData, { merge: true });
+            }
+        });
 
         return { success: true };
     } catch (error) {
