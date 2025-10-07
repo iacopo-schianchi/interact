@@ -41,7 +41,12 @@ export const MeetingProvider = ({ children }) => {
                 fetchedMeetings.forEach((meeting) => {
                     eventUnsubscribers[meeting.id] = subscribeToMeetingEvents(
                         meeting.id,
-                        (events) => {
+                        (unsortedEvents) => {
+                            const events = [...unsortedEvents].sort(
+                                (a, b) =>
+                                    new Date(a.startDate) -
+                                    new Date(b.startDate)
+                            );
                             setMeetings((prev) =>
                                 prev.map((m) =>
                                     m.id === meeting.id ? { ...m, events } : m

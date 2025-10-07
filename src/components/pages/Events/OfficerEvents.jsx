@@ -16,6 +16,7 @@ import { v4 as uuidv4 } from 'uuid';
 import './Events.css';
 import AddEventModal from './modals/AddEventModal';
 import { assignEvents } from '../../../utils/helpers';
+import ConfirmationModal from '../../reusable/ConfirmationModal.jsx/ConfirmationModal';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -38,6 +39,7 @@ export default function OfficerEvents() {
                             lastMeetingDate={
                                 i === 0 ? null : meetings[i - 1].date
                             }
+                            isCurrentMeeting={i == 0}
                             key={meeting.id}
                         />
                     )
@@ -47,7 +49,7 @@ export default function OfficerEvents() {
     );
 }
 
-function Meeting({ meeting, lastMeetingDate }) {
+function Meeting({ meeting, lastMeetingDate, isCurrentMeeting = false }) {
     const { openModal, closeModal } = useModal();
 
     const meetingString = meeting.date.toLocaleString('en-US', {
@@ -76,8 +78,19 @@ function Meeting({ meeting, lastMeetingDate }) {
     }
 
     async function onDeleteMeeting() {
+        closeModal();
         const success = await deleteMeeting(meeting.id);
         if (!success) alert('Error deleting meeting'); // TODO: error toasts
+    }
+
+    function confirmMeetingDeletion() {
+        openModal(
+            <ConfirmationModal
+                bodyText="You will delete the meeting and all its events. This action cannot be undone"
+                onCancel={closeModal}
+                onConfirm={onDeleteMeeting}
+            />
+        );
     }
 
     function changeMeetingDate() {
@@ -135,7 +148,7 @@ function Meeting({ meeting, lastMeetingDate }) {
                 text="Delete meeting"
                 bsIcon="trash"
                 type="accent"
-                onClick={onDeleteMeeting}
+                onClick={confirmMeetingDeletion}
             />
         </>
     );
@@ -147,13 +160,18 @@ function Meeting({ meeting, lastMeetingDate }) {
         </>
     );
 
+    let renderedButtons =
+        meeting.date <= new Date() && !meeting.ended
+            ? inProgressButtons
+            : notInProgressButtons;
+
+    if (isCurrentMeeting) renderedButtons = <></>;
+
     return (
         <div className="meeting-container">
             <h3>{meetingString}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                {meeting.date <= new Date() && !meeting.ended
-                    ? inProgressButtons
-                    : notInProgressButtons}
+                {renderedButtons}
             </div>
             <div className="event-container">
                 {meeting.events.map(

@@ -12,9 +12,11 @@ import {
 } from '../../../../requests/meetingRequests';
 import { v4 as uuidv4 } from 'uuid';
 import { useModal } from '../../../../context/ModalContext';
+import ConfirmationModal from '../../../reusable/ConfirmationModal.jsx/ConfirmationModal';
 
 export default function AddEventModal({ meetingId, event = null }) {
     const [selectingDate, setSelectingDate] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     // edit event if != null
     let defaultValues = {
@@ -130,6 +132,7 @@ export default function AddEventModal({ meetingId, event = null }) {
     }
 
     async function onDelete() {
+        setConfirming(false);
         if (event) {
             await deleteEvent(meetingId, event.id);
         }
@@ -137,11 +140,20 @@ export default function AddEventModal({ meetingId, event = null }) {
         return;
     }
 
+    if (confirming) {
+        return (
+            <ConfirmationModal
+                onConfirm={onDelete}
+                onCancel={() => setConfirming(false)}
+            />
+        );
+    }
+
     const saveButton = <Button text="Save" onClick={onAdd} type="accent" />;
     const deleteButton = (
         <Button
             text="Delete"
-            onClick={onDelete}
+            onClick={() => setConfirming(true)}
             type="outline"
             bsIcon="trash"
         />
