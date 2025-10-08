@@ -270,6 +270,52 @@ export const deleteEvent = async (meetingId, eventId) => {
     }
 };
 
+export const updateParticipation = async (
+    meetingId,
+    eventId,
+    participants,
+    backups
+) => {
+    try {
+        const participantsRef = doc(
+            db,
+            'meetings',
+            meetingId,
+            'events',
+            eventId,
+            'participationInfo',
+            'participants'
+        );
+
+        const backupMap = {};
+        (backups || []).forEach((backup) => {
+            backupMap[backup] = {
+                backup: true,
+                cancelled: false,
+            };
+        });
+
+        const participantMap = {};
+        (participants || []).forEach((participant) => {
+            participantMap[participant] = {
+                backup: false,
+                cancelled: false,
+                substitutingFor: null,
+            };
+        });
+
+        const updateData = { ...backupMap, ...participantMap };
+
+        await setDoc(participantsRef, updateData);
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error updating participation: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
+    }
+};
+
 /**
  * Ends a meeting
  *

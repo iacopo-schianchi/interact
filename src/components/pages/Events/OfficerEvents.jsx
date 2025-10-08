@@ -123,7 +123,6 @@ function Meeting({ meeting, lastMeetingDate, isCurrentMeeting = false }) {
         }));
 
         const eventAssignments = assignEvents(eventPreferences, meeting.id);
-        console.log('Assigning events: ', eventAssignments);
 
         const { success, message, code } = await endMeeting(
             meeting.id,

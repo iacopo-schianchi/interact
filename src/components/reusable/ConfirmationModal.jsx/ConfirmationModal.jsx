@@ -1,6 +1,5 @@
 import Button from '../Button/Button';
 import Modal from '../Modal/Modal';
-import './ConfirmationModal.css';
 
 export default function ConfirmationModal({
     message = 'Are you sure?',

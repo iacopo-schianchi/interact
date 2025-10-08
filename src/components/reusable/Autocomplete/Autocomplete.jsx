@@ -2,7 +2,12 @@ import { useState } from 'react';
 import Input from '../Input/Input';
 import './Autocomplete.css';
 
-export default function Autocomplete({ options, placeholder, onSelect }) {
+export default function Autocomplete({
+    options,
+    placeholder,
+    onSelect,
+    bsIcon,
+}) {
     const [query, setQuery] = useState('');
     const [filtered, setFiltered] = useState([]);
 
@@ -29,6 +34,7 @@ export default function Autocomplete({ options, placeholder, onSelect }) {
                 value={query}
                 onChange={(e) => handleChange(e.target.value)}
                 placeholder={placeholder}
+                bsIcon={bsIcon}
             />
             {filtered.length > 0 && (
                 <ul className="autocomplete-list">

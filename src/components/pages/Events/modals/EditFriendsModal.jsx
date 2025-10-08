@@ -86,6 +86,7 @@ export default function EditFriendsModal({
                 <Autocomplete
                     options={options}
                     placeholder="Enter name"
+                    bsIcon="search"
                     onSelect={addFriend}
                 />
             </div>

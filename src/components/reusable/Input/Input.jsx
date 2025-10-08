@@ -17,12 +17,11 @@ export default function Input({
             {label && <p>{label}</p>}
             {multiline ? (
                 <textarea
+                    value={value}
                     placeholder={placeholder}
                     onChange={onChange}
                     className="input"
-                >
-                    {value}
-                </textarea>
+                />
             ) : bsIcon ? (
                 <div className="icon-input-container">
                     <i

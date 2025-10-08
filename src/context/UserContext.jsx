@@ -19,7 +19,6 @@ export const UserProvider = ({ children }) => {
             const userRole = getUserRole(roleData, firebaseUser.uid);
 
             const { data: allUserStatistics } = await getAllUsers();
-            console.log(allUserStatistics);
 
             setUser({ roles: roleData, ...userRole, allUserStatistics });
         } catch (err) {

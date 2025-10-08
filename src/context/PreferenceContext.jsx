@@ -17,7 +17,6 @@ export const PreferenceProvider = ({ children }) => {
 
     async function loadPreferences() {
         setLoading(true);
-        console.log(meetings[0]);
         if (
             !meetings[0] ||
             !meetings[0].events ||
@@ -33,7 +32,6 @@ export const PreferenceProvider = ({ children }) => {
                 auth.currentUser.uid,
                 meetings[0]
             );
-            console.log(preferences);
             setPreferences(preferences);
             setLastSave(preferences);
         } catch (err) {

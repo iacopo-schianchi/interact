@@ -1,0 +1,30 @@
+.edit-participants-content h4 {
+    margin-bottom: 20px;
+    margin-top: 10px;
+}
+
+.tag-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 70vw;
+    max-width: 400px;
+    margin-bottom: 20px;
+}
+
+.user-tag {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: fit-content;
+    border: 1px solid var(--border-color);
+    border-radius: var(--medium-radius);
+    gap: 2px;
+    padding: 2px 2px 2px 10px;
+}
+
+.user-tag .close-button {
+    padding: 0.2rem 0.2rem;
+    height: fit-content;
+    border-radius: calc(var(--medium-radius) - 2px);
+}

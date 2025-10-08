@@ -13,10 +13,13 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { useModal } from '../../../../context/ModalContext';
 import ConfirmationModal from '../../../reusable/ConfirmationModal.jsx/ConfirmationModal';
+import Autocomplete from '../../../reusable/Autocomplete/Autocomplete';
+import EditParticipationModal from './EditParticipationModal';
 
 export default function AddEventModal({ meetingId, event = null }) {
     const [selectingDate, setSelectingDate] = useState(false);
     const [confirming, setConfirming] = useState(false);
+    const [addingParticipant, setAddingParticipant] = useState(false);
 
     // edit event if != null
     let defaultValues = {
@@ -149,6 +152,25 @@ export default function AddEventModal({ meetingId, event = null }) {
         );
     }
 
+    function onUpdatedParticipants(participants, backups) {
+        setEventData((prev) => ({
+            ...prev,
+            participants,
+            backups,
+        }));
+    }
+
+    if (addingParticipant) {
+        return (
+            <EditParticipationModal
+                meetingId={meetingId}
+                event={eventData}
+                onClose={() => setAddingParticipant(false)}
+                onUpdatedParticipants={onUpdatedParticipants}
+            />
+        );
+    }
+
     const saveButton = <Button text="Save" onClick={onAdd} type="accent" />;
     const deleteButton = (
         <Button
@@ -261,6 +283,19 @@ export default function AddEventModal({ meetingId, event = null }) {
                     type="number"
                     onChange={(e) => handleChange('eventCount', e.target.value)}
                 />
+                <hr></hr>
+                <div className="participant-container"></div>
+                <Button
+                    text="Edit participants"
+                    bsIcon="pencil-square"
+                    type="dark"
+                    onClick={() => setAddingParticipant(true)}
+                />
+                {/* <Autocomplete
+                    placeholder="Search member..."
+                    bsIcon="search"
+                    options={members}
+                /> */}
             </div>
         </Modal>
     );
