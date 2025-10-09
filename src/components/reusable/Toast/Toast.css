@@ -1,0 +1,36 @@
+.toast-stack {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+}
+
+.toast {
+    min-width: 200px;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--medium-radius);
+    margin: 0.5rem 0;
+}
+
+.toast .header {
+    padding: 10px;
+    display: flex;
+    gap: 20px;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.toast .header p {
+    font-weight: bold;
+    font-size: var(--h4-size);
+}
+
+.toast .body {
+    padding: 10px;
+}
+
+.toast.fade-out {
+    opacity: 0;
+}

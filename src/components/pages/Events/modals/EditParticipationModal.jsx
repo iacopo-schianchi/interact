@@ -7,6 +7,7 @@ import { getUserRole } from '../../../../utils/helpers';
 import Autocomplete from '../../../reusable/Autocomplete/Autocomplete';
 import Button from '../../../reusable/Button/Button';
 import { updateParticipation } from '../../../../requests/meetingRequests';
+import { auth } from '../../../../firebase';
 
 export default function EditParticipationModal({
     meetingId,
@@ -19,8 +20,8 @@ export default function EditParticipationModal({
     const { user } = useUser();
 
     const members = user?.allUserStatistics
-        ? Object.entries(user.allUserStatistics).map(
-              ([uid, { name, email }]) => ({
+        ? Object.entries(user.allUserStatistics)
+              .map(([uid, { name, email }]) => ({
                   uid,
                   name,
                   email,
@@ -31,8 +32,8 @@ export default function EditParticipationModal({
                       </div>
                   ),
                   searchTerms: [name.toLowerCase(), email.toLowerCase()],
-              })
-          )
+              }))
+              .filter((member) => member.uid != auth.currentUser.uid)
         : [];
 
     function addBackup(member) {

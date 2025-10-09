@@ -79,8 +79,14 @@ function Meeting({ meeting, lastMeetingDate, isCurrentMeeting = false }) {
 
     async function onDeleteMeeting() {
         closeModal();
-        const success = await deleteMeeting(meeting.id);
-        if (!success) alert('Error deleting meeting'); // TODO: error toasts
+        const { success, message } = await deleteMeeting(meeting.id);
+        if (!success)
+            pushToast({
+                title: 'Unable to delete meeting',
+                body: message,
+                cancelMs: 4000,
+                bsIcon: 'exclamation-circle-fill',
+            });
     }
 
     function confirmMeetingDeletion() {

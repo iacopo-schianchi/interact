@@ -21,16 +21,18 @@ export default function EditFriendsModal({
     const { closeModal } = useModal();
 
     const options = user?.allUserStatistics
-        ? Object.entries(user.allUserStatistics).map(([uid, info]) => ({
-              uid,
-              content: (
-                  <div>
-                      <strong>{info.name}</strong>
-                      <p className="small">{info.email}</p>
-                  </div>
-              ),
-              searchTerms: [info.name.toLowerCase()],
-          }))
+        ? Object.entries(user.allUserStatistics)
+              .map(([uid, info]) => ({
+                  uid,
+                  content: (
+                      <div>
+                          <strong>{info.name}</strong>
+                          <p className="small">{info.email}</p>
+                      </div>
+                  ),
+                  searchTerms: [info.name.toLowerCase()],
+              }))
+              .filter((member) => member.uid != auth.currentUser.uid)
         : [];
 
     function addFriend(opt) {

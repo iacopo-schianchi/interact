@@ -10,6 +10,7 @@ import Navbar from '../reusable/Navbar/Navbar';
 import { MeetingProvider } from '../../context/MeetingContext';
 import { PreferenceProvider } from '../../context/PreferenceContext';
 import { ModalProvider } from '../../context/ModalContext';
+import { ToastProvider } from '../../context/ToastContext';
 
 export default function AuthenticatedRouter() {
     const pages = [
@@ -25,24 +26,26 @@ export default function AuthenticatedRouter() {
 
     return (
         <UserProvider>
-            <MeetingProvider>
-                <PreferenceProvider>
-                    <ModalProvider>
-                        <Router>
-                            <Routes>
-                                <Route
-                                    path="/"
-                                    element={<Navbar pageDetails={pages} />}
-                                />
-                                <Route
-                                    path="*"
-                                    element={<Navigate to="/" replace />}
-                                />
-                            </Routes>
-                        </Router>
-                    </ModalProvider>
-                </PreferenceProvider>
-            </MeetingProvider>
+            <ToastProvider>
+                <MeetingProvider>
+                    <PreferenceProvider>
+                        <ModalProvider>
+                            <Router>
+                                <Routes>
+                                    <Route
+                                        path="/"
+                                        element={<Navbar pageDetails={pages} />}
+                                    />
+                                    <Route
+                                        path="*"
+                                        element={<Navigate to="/" replace />}
+                                    />
+                                </Routes>
+                            </Router>
+                        </ModalProvider>
+                    </PreferenceProvider>
+                </MeetingProvider>
+            </ToastProvider>
         </UserProvider>
     );
 }
