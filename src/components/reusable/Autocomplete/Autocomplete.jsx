@@ -25,7 +25,7 @@ export default function Autocomplete({
                 term.toLowerCase().includes(lowerVal)
             )
         );
-        setFiltered(matches);
+        setFiltered(matches.slice(0, 4));
     };
 
     return (

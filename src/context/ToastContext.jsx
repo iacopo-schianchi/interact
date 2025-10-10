@@ -15,10 +15,7 @@ export const ToastProvider = ({ children }) => {
         ]);
     };
 
-    console.log(toasts);
-
     const consumeToast = (id) => {
-        console.log('Consuming toast of id ', id);
         if (id) {
             setToasts((prev) => prev.filter((p) => p.id !== id));
         } else {

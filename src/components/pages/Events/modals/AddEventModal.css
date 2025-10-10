@@ -31,3 +31,31 @@
 .input-button.selected {
     color: var(--header-color);
 }
+
+.add-meeting-container .requirements-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.add-meeting-container .requirements-container label {
+    user-select: none;
+    display: flex;
+    gap: 6px;
+}
+
+.add-meeting-container .requirements-container .input-container {
+    margin: 10px 0;
+}
+
+.add-meeting-container .requirements-container input[type='checkbox'] {
+    cursor: pointer;
+    accent-color: var(--accent-color);
+    width: 14px;
+}
+
+.add-meeting-container .requirements-container select {
+    cursor: pointer;
+    border-color: var(--border-color);
+    border-radius: var(--small-radius);
+}

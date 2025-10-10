@@ -36,9 +36,7 @@ export default function OfficerEvents() {
                     meeting?.events && (
                         <Meeting
                             meeting={meeting}
-                            lastMeetingDate={
-                                i === 0 ? null : meetings[i - 1].date
-                            }
+                            lastMeeting={i === 0 ? null : meetings[i - 1]}
                             isCurrentMeeting={i == 0}
                             key={meeting.id}
                         />
@@ -49,7 +47,8 @@ export default function OfficerEvents() {
     );
 }
 
-function Meeting({ meeting, lastMeetingDate, isCurrentMeeting = false }) {
+function Meeting({ meeting, lastMeeting, isCurrentMeeting = false }) {
+    const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
 
     const meetingString = meeting.date.toLocaleString('en-US', {
@@ -70,11 +69,22 @@ function Meeting({ meeting, lastMeetingDate, isCurrentMeeting = false }) {
     }
 
     function addEvent() {
-        openModal(<AddEventModal meetingId={meeting.id} />);
+        openModal(
+            <AddEventModal
+                meetingId={meeting.id}
+                lastMeetingEvents={lastMeeting?.events}
+            />
+        );
     }
 
     function editEvent(event) {
-        openModal(<AddEventModal meetingId={meeting.id} event={event} />);
+        openModal(
+            <AddEventModal
+                meetingId={meeting.id}
+                event={event}
+                lastMeetingEvents={lastMeeting?.events}
+            />
+        );
     }
 
     async function onDeleteMeeting() {

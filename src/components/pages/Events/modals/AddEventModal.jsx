@@ -16,10 +16,19 @@ import ConfirmationModal from '../../../reusable/ConfirmationModal.jsx/Confirmat
 import Autocomplete from '../../../reusable/Autocomplete/Autocomplete';
 import EditParticipationModal from './EditParticipationModal';
 
-export default function AddEventModal({ meetingId, event = null }) {
+export default function AddEventModal({
+    meetingId,
+    event = null,
+    lastMeetingEvents,
+}) {
     const [selectingDate, setSelectingDate] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [addingParticipant, setAddingParticipant] = useState(false);
+
+    // restrictions state. ifNotIn: cannot be in prev event, ifIn: must be in prev event
+    const [anyone, setAnyone] = useState(
+        !event?.minEvents && !event?.ifNotIn && !event?.ifIn
+    );
 
     // edit event if != null
     let defaultValues = {
@@ -31,6 +40,10 @@ export default function AddEventModal({ meetingId, event = null }) {
         eventCount: '1',
         startDate: null,
         endDate: null,
+        onlyBackup: true, // false = if they don't meet event/previous even requirements, they cannot sign up at all
+        minEvents: 0,
+        ifNotIn: null,
+        ifIn: null,
     };
 
     if (event != null) {
@@ -85,6 +98,10 @@ export default function AddEventModal({ meetingId, event = null }) {
             eventCount: Number(eventData.eventCount),
             startDate: eventData.startDate.getTime(),
             endDate: eventData.endDate.getTime(),
+            onlyBackup: anyone ? false : eventData.onlyBackup,
+            minEvents: anyone ? 0 : Number(eventData.minEvents),
+            ifNotIn: anyone ? null : eventData.ifNotIn,
+            ifIn: anyone ? null : eventData.ifIn,
         };
 
         if (event) {
@@ -291,11 +308,89 @@ export default function AddEventModal({ meetingId, event = null }) {
                     type="dark"
                     onClick={() => setAddingParticipant(true)}
                 />
-                {/* <Autocomplete
-                    placeholder="Search member..."
-                    bsIcon="search"
-                    options={members}
-                /> */}
+                <div className="requirements-container">
+                    <h4>Restrictions</h4>
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={anyone}
+                            onChange={() => setAnyone((p) => !p)}
+                        />
+                        Anyone can sign up
+                    </label>
+                    {!anyone && (
+                        <>
+                            <label style={{ maxWidth: 400 }}>
+                                <input
+                                    type="checkbox"
+                                    checked={eventData.onlyBackup}
+                                    onChange={() =>
+                                        setEventData((prev) => ({
+                                            ...prev,
+                                            onlyBackup: !prev.onlyBackup,
+                                        }))
+                                    }
+                                />
+                                Can sign up as backup otherwise
+                            </label>
+                            <Input
+                                label="Required events"
+                                placeholder="Minimum events to sign up"
+                                type="number"
+                                value={eventData.minEvents}
+                                onChange={(e) =>
+                                    handleChange('minEvents', e.target.value)
+                                }
+                            />
+                            <label>
+                                Must have done:{' '}
+                                <select
+                                    onChange={(e) =>
+                                        handleChange(
+                                            'ifIn',
+                                            e.target.value !== 'none'
+                                                ? e.target.value
+                                                : null
+                                        )
+                                    }
+                                    value={eventData.ifIn}
+                                >
+                                    <option value="none">Select event</option>
+                                    {lastMeetingEvents &&
+                                        lastMeetingEvents.map((e) => (
+                                            <option value={e.id}>
+                                                {e.name}
+                                            </option>
+                                        ))}
+                                </select>{' '}
+                                last week
+                            </label>
+                            <label>
+                                Cannot have done:{' '}
+                                <select
+                                    onChange={(e) =>
+                                        handleChange(
+                                            'ifNotIn',
+                                            e.target.value !== 'none'
+                                                ? e.target.value
+                                                : null
+                                        )
+                                    }
+                                    value={eventData.ifNotIn}
+                                >
+                                    <option value="none">Select event</option>
+                                    {lastMeetingEvents &&
+                                        lastMeetingEvents.map((e) => (
+                                            <option value={e.id}>
+                                                {e.name}
+                                            </option>
+                                        ))}
+                                </select>{' '}
+                                last week
+                            </label>
+                        </>
+                    )}
+                </div>
             </div>
         </Modal>
     );
