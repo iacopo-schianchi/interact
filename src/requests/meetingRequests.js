@@ -3,10 +3,15 @@ import {
     collection,
     deleteField,
     doc,
+    getDoc,
+    getDocs,
+    orderBy,
+    query,
     runTransaction,
     setDoc,
     Timestamp,
     updateDoc,
+    where,
     writeBatch,
 } from 'firebase/firestore';
 import {
@@ -327,6 +332,13 @@ export const endMeeting = async (meetingId, eventAssignment) => {
     try {
         const meetingRef = doc(db, 'meetings', meetingId);
 
+        const meetingSnap = await getDoc(meetingRef);
+        if (!meetingSnap.exists()) {
+            return { success: false, message: 'Meeting not found' };
+        }
+        const meetingData = meetingSnap.data();
+        const meetingDate = meetingData.date;
+
         await runTransaction(db, async (transaction) => {
             transaction.set(meetingRef, { ended: true }, { merge: true });
 
@@ -365,6 +377,21 @@ export const endMeeting = async (meetingId, eventAssignment) => {
                 transaction.set(participantsRef, updateData, { merge: true });
             }
         });
+
+        const meetingsRef = collection(db, 'meetings');
+        const olderMeetingsQuery = query(
+            meetingsRef,
+            where('date', '<', meetingDate),
+            orderBy('date', 'desc')
+        );
+
+        const olderSnap = await getDocs(olderMeetingsQuery);
+        const olderMeetings = olderSnap.docs;
+
+        for (let i = 1; i < olderMeetings.length; i++) {
+            const oldMeeting = olderMeetings[i];
+            await deleteMeeting(oldMeeting.id);
+        }
 
         return { success: true };
     } catch (error) {
