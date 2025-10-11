@@ -180,7 +180,7 @@ function Meeting({ meeting, lastMeeting, isCurrentMeeting = false }) {
             ? inProgressButtons
             : notInProgressButtons;
 
-    if (isCurrentMeeting) renderedButtons = <></>;
+    if (meeting.date < new Date() && meeting.ended) renderedButtons = <></>;
 
     return (
         <div className="meeting-container">

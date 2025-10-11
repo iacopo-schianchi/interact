@@ -11,7 +11,12 @@ export default function ReorderEventModal({
     events,
 }) {
     const { closeModal } = useModal();
-    const [localPrefs, setLocalPrefs] = useState(preferences);
+    const [localPrefs, setLocalPrefs] = useState(
+        preferences.filter((p) => p.rank != -1)
+    );
+    const [backups, setBackups] = useState(
+        preferences.filter((p) => p.rank == -1)
+    );
 
     const handleDragEnd = (result) => {
         if (!result.destination) return;
@@ -28,23 +33,35 @@ export default function ReorderEventModal({
         setLocalPrefs(ranked);
     };
 
-    const movePreference = (fromIndex, toIndex) => {
-        if (toIndex < 0 || toIndex >= localPrefs.length) return;
+    const moveToBackup = (eventId) => {
+        const eventPref = localPrefs.find((p) => p.eventId === eventId);
+        if (!eventPref) return;
 
-        const updatedPrefs = Array.from(localPrefs);
-        const [moved] = updatedPrefs.splice(fromIndex, 1);
-        updatedPrefs.splice(toIndex, 0, moved);
+        const movedRank = eventPref.rank;
 
-        const ranked = updatedPrefs.map((pref, idx) => ({
-            ...pref,
-            rank: idx + 1,
-        }));
+        const updatedPrefs = localPrefs
+            .filter((p) => p.eventId !== eventId)
+            .map((p) => (p.rank > movedRank ? { ...p, rank: p.rank - 1 } : p))
+            .sort((a, b) => a.rank - b.rank);
 
-        setLocalPrefs(ranked);
+        setLocalPrefs(updatedPrefs);
+        setBackups((prev) => [...prev, { ...eventPref, rank: -1 }]);
+    };
+
+    const moveToPreferences = (eventId) => {
+        const eventBackup = backups.find((b) => b.eventId === eventId);
+        setBackups((prev) => prev.filter((b) => b.eventId != eventId));
+        setLocalPrefs((prev) => [
+            ...prev,
+            {
+                ...eventBackup,
+                rank: prev.length + 1,
+            },
+        ]);
     };
 
     const savePreferences = () => {
-        setPreferences(localPrefs);
+        setPreferences([...localPrefs, ...backups]);
         closeModal();
     };
 
@@ -56,101 +73,122 @@ export default function ReorderEventModal({
             }
         >
             <p>You are more likely to receive higher-ranked events</p>
+            <h4 style={{ margin: '10px 0' }}>Ranked</h4>
 
-            <DragDropContext onDragEnd={handleDragEnd}>
-                <Droppable droppableId="preferences-list">
-                    {(provided) => (
-                        <div
-                            {...provided.droppableProps}
-                            ref={provided.innerRef}
-                            className="preferences-list"
-                        >
-                            {localPrefs.map((preference, index) => {
-                                const event = events.find(
-                                    (e) => e.id === preference.eventId
-                                );
+            {localPrefs.length == 0 ? (
+                <p>Press the up arrow on an event to move it here</p>
+            ) : (
+                <DragDropContext onDragEnd={handleDragEnd}>
+                    <Droppable droppableId="preferences-list">
+                        {(provided) => (
+                            <div
+                                {...provided.droppableProps}
+                                ref={provided.innerRef}
+                                className="preferences-list"
+                            >
+                                {localPrefs.map((preference, index) => {
+                                    const event = events.find(
+                                        (e) => e.id === preference.eventId
+                                    );
 
-                                return (
-                                    <Draggable
-                                        key={preference.eventId}
-                                        draggableId={preference.eventId}
-                                        index={index}
-                                    >
-                                        {(provided) => (
-                                            <div
-                                                ref={provided.innerRef}
-                                                {...provided.draggableProps}
-                                                {...provided.dragHandleProps}
-                                                className="preference-item"
-                                                style={{
-                                                    ...provided.draggableProps
-                                                        .style,
-                                                }}
-                                            >
+                                    return (
+                                        <Draggable
+                                            key={preference.eventId}
+                                            draggableId={preference.eventId}
+                                            index={index}
+                                        >
+                                            {(provided) => (
                                                 <div
+                                                    ref={provided.innerRef}
+                                                    {...provided.draggableProps}
+                                                    {...provided.dragHandleProps}
+                                                    className="preference-item"
                                                     style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: 10,
+                                                        ...provided
+                                                            .draggableProps
+                                                            .style,
                                                     }}
                                                 >
-                                                    <i className="bi bi-grip-vertical"></i>
-                                                    <h4 style={{ margin: 0 }}>
-                                                        {event
-                                                            ? event.name
-                                                            : preference.eventId}
-                                                    </h4>
-                                                </div>
-                                                <div className="arrows">
-                                                    <button
-                                                        onClick={() =>
-                                                            movePreference(
-                                                                index,
-                                                                index - 1
-                                                            )
-                                                        }
+                                                    <div
                                                         style={{
-                                                            all: 'unset',
-                                                            display: `${
-                                                                index === 0
-                                                                    ? 'none'
-                                                                    : 'block'
-                                                            }`,
+                                                            display: 'flex',
+                                                            alignItems:
+                                                                'center',
+                                                            gap: 10,
                                                         }}
                                                     >
-                                                        <i className="bi bi-chevron-up"></i>
-                                                    </button>
-                                                    <button
-                                                        onClick={() =>
-                                                            movePreference(
-                                                                index,
-                                                                index + 1
-                                                            )
-                                                        }
-                                                        style={{
-                                                            all: 'unset',
-                                                            display: `${
-                                                                index ===
-                                                                preferences.length -
-                                                                    1
-                                                                    ? 'none'
-                                                                    : 'block'
-                                                            }`,
-                                                        }}
-                                                    >
-                                                        <i className="bi bi-chevron-down"></i>
-                                                    </button>
+                                                        <i className="bi bi-grip-vertical"></i>
+                                                        <h4
+                                                            style={{
+                                                                margin: 0,
+                                                            }}
+                                                        >
+                                                            {event
+                                                                ? event.name
+                                                                : preference.eventId}
+                                                        </h4>
+                                                    </div>
+                                                    <div className="arrows">
+                                                        <button
+                                                            onClick={() =>
+                                                                moveToBackup(
+                                                                    preference.eventId
+                                                                )
+                                                            }
+                                                            style={{
+                                                                all: 'unset',
+                                                            }}
+                                                            title="Move to backups"
+                                                        >
+                                                            <i className="bi bi-chevron-down"></i>
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                    </Draggable>
-                                );
-                            })}
-                            {provided.placeholder}
+                                            )}
+                                        </Draggable>
+                                    );
+                                })}
+                                {provided.placeholder}
+                            </div>
+                        )}
+                    </Droppable>
+                </DragDropContext>
+            )}
+            <h4 style={{ margin: '20px 0 10px 0' }}>Backup events</h4>
+            {backups.length == 0 ? (
+                <p>Press the down arrow on an event to move it here</p>
+            ) : (
+                backups.map((backup) => {
+                    const event = events.find((e) => e.id === backup.eventId);
+
+                    return (
+                        <div className="preference-item">
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 10,
+                                }}
+                            >
+                                <h4 style={{ margin: 0 }}>
+                                    {event ? event.name : backup.eventId}
+                                </h4>
+                            </div>
+                            <div className="arrows">
+                                <button
+                                    onClick={() =>
+                                        moveToPreferences(backup.eventId)
+                                    }
+                                    style={{ all: 'unset' }}
+                                    title="Move to preferences"
+                                >
+                                    <i className="bi bi-chevron-up"></i>
+                                </button>
+                            </div>
                         </div>
-                    )}
-                </Droppable>
-            </DragDropContext>
+                    );
+                })
+            )}
         </Modal>
     );
 }

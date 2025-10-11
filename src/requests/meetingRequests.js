@@ -65,6 +65,8 @@ export const savePreferences = async (
         const batch = writeBatch(db);
         const newEventIds = new Set(preferences.map((p) => p.eventId));
 
+        console.log(meetingId, uid, preferences, lastPreferences);
+
         lastPreferences.forEach((lastPref) => {
             if (!newEventIds.has(lastPref.eventId)) {
                 const docRef = doc(
@@ -370,4 +372,51 @@ export const endMeeting = async (meetingId, eventAssignment) => {
         console.error(msg);
         return { success: false, message: msg };
     }
+};
+
+export const addEventBackup = async (meetingId, eventId, uid) => {
+    // CHANGE TO UPDATE PREFERENCES AND ASSIGN BY OFFICERS/SPONSORS
+    // try {
+    //     console.log(meetingId, eventId, uid);
+    //     const participantsRef = doc(
+    //         db,
+    //         'meetings',
+    //         meetingId,
+    //         'events',
+    //         eventId,
+    //         'participationInfo',
+    //         'participants'
+    //     );
+    //     await updateDoc(participantsRef, {
+    //         [uid]: {
+    //             backup: false,
+    //             cancelled: false,
+    //         },
+    //     });
+    //     return { success: true };
+    // } catch (error) {
+    //     const msg = `Error adding backup: ${error}`;
+    //     console.error(msg);
+    //     return { success: false, message: msg };
+    // }
+};
+
+export const removeEventBackup = async (meetingId, eventId, uid) => {
+    // try {
+    //     const participantsRef = doc(
+    //         db,
+    //         'meetings',
+    //         meetingId,
+    //         'events',
+    //         eventId,
+    //         'participationInfo',
+    //         'participants'
+    //     );
+    //     await updateDoc(participantsRef, { [uid]: deleteField() });
+    //     return { success: true };
+    // } catch (error) {
+    //     const msg = `Error removing backup: ${error}`;
+    //     console.error(msg);
+    //     return { success: false, message: msg };
+    // }
 };

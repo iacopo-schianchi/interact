@@ -13,26 +13,31 @@ import NotifyModal from './modals/NotifyModal';
 import { useUser } from '../../../context/UserContext';
 import SignUpModal from './modals/SignUpModal';
 import EditFriendsModal from './modals/EditFriendsModal';
+import { meetsEventRequirements } from '../../../utils/helpers';
+import { addEventBackup } from '../../../requests/meetingRequests';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
     const { user } = useUser();
     const [pageContent, setPageContent] = useState();
 
-    useEffect(() => {
-        if (!meetings || !meetings?.[0] || !user.meetings) return;
-        const events = meetings[0].events;
+    const currentMeeting = meetings ? meetings[meetings.length - 1] : null;
+    const lastMeeting = meetings?.length > 0 ? meetings[0] : null;
 
-        if (meetings[0].ended) {
+    useEffect(() => {
+        if (!meetings || !currentMeeting || !user.meetings) return;
+        const events = currentMeeting.events;
+
+        if (currentMeeting.ended) {
             setPageContent(
                 <>
                     <h1 style={{ marginBottom: 20 }}>Your events</h1>
                     {(events?.length ?? 0) > 0 ? (
                         <YourEvents
                             events={events}
-                            userEvents={user.meetings[meetings[0].id].events}
+                            userEvents={user.meetings[currentMeeting.id].events}
                             setMeetings={setMeetings}
-                            meetingId={meetings[0].id}
+                            meetingId={currentMeeting.id}
                         />
                     ) : (
                         <p>No events for this meeting</p>
@@ -47,11 +52,19 @@ export default function MemberEvents() {
             );
             return;
         }
+
         setPageContent(
             <>
                 <h1 style={{ marginBottom: 20 }}>Choose your events</h1>
                 {(events?.length ?? 0) > 0 ? (
-                    <WeeklyEvents events={events} setMeetings={setMeetings} />
+                    <WeeklyEvents
+                        events={events}
+                        lastMeeting={lastMeeting}
+                        userStatistics={
+                            user?.allUserStatistics?.[auth.currentUser.uid]
+                        }
+                        meetingId={currentMeeting.id}
+                    />
                 ) : (
                     <p>No events for this meeting</p>
                 )}
@@ -128,30 +141,29 @@ function OpenEvents({ events }) {
     const { openModal } = useModal();
 
     function signUp(event) {
-        // TODO: show modal to send message to officers, P/VP, sponsor
         openModal(<SignUpModal event={event} />);
     }
 
     const renderedEvents = events
         .filter((event) => {
             if (
-                event.participants.some(
+                event?.participants?.some(
                     (participant) => participant.id == auth.currentUser.uid
                 )
             ) {
                 return false;
             }
             if (
-                event.backups.some(
+                event?.backups?.some(
                     (backups) => backups.id === auth.currentUser.uid
                 ) &&
-                event.participants.length < event.totalSpots
+                event?.participants?.length < event.totalSpots
             ) {
                 return true;
             }
             if (
-                event.participants.length + event.backups.length <
-                event.totalSpots
+                event?.participants?.length + event?.backups?.length <
+                event?.totalSpots
             ) {
                 return true;
             }
@@ -190,7 +202,7 @@ function OpenEvents({ events }) {
 /**
  * Shows weekly events to be selected
  */
-function WeeklyEvents({ events }) {
+function WeeklyEvents({ events, lastMeeting, userStatistics, meetingId }) {
     const { preferences, setPreferences, updatePreferences, lastSave } =
         usePreferences();
     const { openModal } = useModal();
@@ -216,7 +228,7 @@ function WeeklyEvents({ events }) {
             ...prev,
             {
                 eventId,
-                rank: preferences.length + 1,
+                rank: preferences.filter((p) => p.rank != -1).length + 1,
                 friends: [],
                 email: auth.currentUser.email,
                 name: auth.currentUser.displayName,
@@ -230,13 +242,30 @@ function WeeklyEvents({ events }) {
                 (preference) => preference.eventId !== eventId
             );
 
-            const ranked = updated.map((pref, idx) => ({
-                ...pref,
-                rank: idx + 1,
-            }));
+            const ranked = updated.map((pref, idx) =>
+                pref.rank === -1
+                    ? pref
+                    : {
+                          ...pref,
+                          rank: idx + 1,
+                      }
+            );
 
             return ranked;
         });
+    }
+
+    async function addBackup(eventId) {
+        setPreferences((prev) => [
+            ...prev,
+            {
+                eventId,
+                rank: -1,
+                friends: [],
+                email: auth.currentUser.email,
+                name: auth.currentUser.displayName,
+            },
+        ]);
     }
 
     function undoChanges() {
@@ -275,63 +304,104 @@ function WeeklyEvents({ events }) {
                     (preference) => preference.eventId === event.id
                 );
 
-                return (
-                    <EventCard
-                        key={event.id}
-                        event={event}
-                        actions={
-                            eventPref ? (
-                                [
-                                    <Button
-                                        text="Remove"
-                                        bsIcon="dash-circle"
-                                        type="dark"
-                                        onClick={() => removeEvent(event.id)}
-                                    />,
-                                    <Button
-                                        text={`Reorder (${eventPref.rank})`}
-                                        bsIcon="list-ol"
-                                        type="outline"
-                                        onClick={() =>
-                                            openModal(
-                                                <ReorderEventModal
-                                                    preferences={preferences}
-                                                    setPreferences={
-                                                        setPreferences
-                                                    }
-                                                    events={events}
-                                                />
-                                            )
-                                        }
-                                    />,
+                let actions = eventPref ? (
+                    [
+                        <Button
+                            text="Remove"
+                            bsIcon="dash-circle"
+                            type="dark"
+                            onClick={() => removeEvent(event.id)}
+                        />,
+                        <Button
+                            text={`Reorder (${
+                                eventPref.rank === -1
+                                    ? 'backup'
+                                    : eventPref.rank
+                            })`}
+                            bsIcon="list-ol"
+                            type="outline"
+                            onClick={() =>
+                                openModal(
+                                    <ReorderEventModal
+                                        preferences={preferences}
+                                        setPreferences={setPreferences}
+                                        events={events}
+                                    />
+                                )
+                            }
+                        />,
+                        <Button
+                            text="Edit friends"
+                            bsIcon="pencil-square"
+                            type="outline"
+                            onClick={() =>
+                                openModal(
+                                    <EditFriendsModal
+                                        eventId={event.id}
+                                        preferences={preferences}
+                                        setPreferences={setPreferences}
+                                    />
+                                )
+                            }
+                        />,
+                    ]
+                ) : (
+                    <Button
+                        text="Select"
+                        bsIcon="circle"
+                        type="outline"
+                        onClick={() => addEvent(event.id)}
+                    />
+                );
 
-                                    <Button
-                                        text="Edit friends"
-                                        bsIcon="pencil-square"
-                                        type="outline"
-                                        onClick={() =>
-                                            openModal(
-                                                <EditFriendsModal
-                                                    eventId={event.id}
-                                                    preferences={preferences}
-                                                    setPreferences={
-                                                        setPreferences
-                                                    }
-                                                />
-                                            )
-                                        }
-                                    />,
-                                ]
+                let meetsRequirements = true;
+                if (lastMeeting)
+                    meetsRequirements = meetsEventRequirements(
+                        event,
+                        userStatistics,
+                        lastMeeting?.events,
+                        auth.currentUser.uid
+                    );
+
+                if (!meetsRequirements && event.onlyBackup) {
+                    actions = (
+                        <>
+                            <p>You can only sign up as a backup</p>
+                            {eventPref ? (
+                                <Button
+                                    text="Remove"
+                                    bsIcon="dash-circle"
+                                    onClick={() => removeEvent(event.id)}
+                                    type="dark"
+                                />
                             ) : (
                                 <Button
-                                    text="Select"
+                                    text="Sign up"
                                     bsIcon="circle"
-                                    type="outline"
-                                    onClick={() => addEvent(event.id)}
+                                    onClick={() => addBackup(event.id)}
                                 />
-                            )
-                        }
-                    />
+                            )}
+                        </>
+                    );
+                } else if (!meetsRequirements) {
+                    actions = (
+                        <div
+                            style={{
+                                maxWidth: 200,
+                                textAlign: 'end',
+                                display: 'flex',
+                                gap: 10,
+                            }}
+                        >
+                            <p>
+                                You do not meet the requirements for this event
+                            </p>
+                            <i className="bi bi-info-circle-fill"></i>
+                        </div>
+                    );
+                }
+                return (
+                    <EventCard key={event.id} event={event} actions={actions} />
                 );
             })}
         </div>

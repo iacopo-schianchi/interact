@@ -16,6 +16,8 @@ export default function SignUpModal({ event }) {
         event.cancelled.length == 1 ? event.cancelled[0].id : null
     );
 
+    const currentMeeting = meetings[meetings.length - 1];
+
     async function handleSignUp() {
         let usedSubId = subId;
 
@@ -54,7 +56,7 @@ Click this link to sign up: [TODO: add link]`;
         )}&body=${encodeURIComponent(body)}`;
 
         window.open(mailtoLink, '_blank');
-        const meetingId = meetings[0].id;
+        const meetingId = currentMeeting.id;
 
         const { success } = await signUpForEvent(
             meetingId,

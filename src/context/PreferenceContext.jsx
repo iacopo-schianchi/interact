@@ -15,12 +15,14 @@ export const PreferenceProvider = ({ children }) => {
     const [error, setError] = useState(null);
     const [lastSave, setLastSave] = useState([]);
 
+    const currentMeeting = meetings ? meetings[meetings.length - 1] : null;
+
     async function loadPreferences() {
         setLoading(true);
         if (
-            !meetings[0] ||
-            !meetings[0].events ||
-            !meetings[0].events.every(
+            !currentMeeting ||
+            !currentMeeting.events ||
+            !currentMeeting.events.every(
                 (event) =>
                     event.preferences !== undefined &&
                     event.preferences !== null
@@ -30,7 +32,7 @@ export const PreferenceProvider = ({ children }) => {
         try {
             const preferences = extractPreferences(
                 auth.currentUser.uid,
-                meetings[0]
+                currentMeeting
             );
             setPreferences(preferences);
             setLastSave(preferences);
@@ -46,13 +48,18 @@ export const PreferenceProvider = ({ children }) => {
 
     async function updatePreferences() {
         try {
-            await savePreferences(
+            const { success } = await savePreferences(
                 preferences,
                 lastSave,
-                meetings[0].id,
+                currentMeeting.id,
                 auth.currentUser.uid
             );
-            setLastSave(preferences);
+            console.log(success);
+
+            if (success) {
+                setPreferences(preferences);
+                setLastSave(preferences);
+            }
         } catch (err) {
             console.error(err);
             setError(err.message);

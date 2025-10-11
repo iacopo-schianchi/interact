@@ -5,6 +5,8 @@ import {
     onSnapshot,
     doc,
     limit,
+    where,
+    getDocs,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 
@@ -16,19 +18,47 @@ export function subscribeToMeetings(count, onUpdate, onError) {
         ? query(
               collection(db, 'meetings'),
               orderBy('date', 'asc'),
+              where('ended', '==', false),
               limit(count)
           )
         : query(collection(db, 'meetings'), orderBy('date', 'asc'));
 
     return onSnapshot(
         meetingQuery,
-        (snapshot) => {
+        async (snapshot) => {
             const meetings = snapshot.docs.map((doc) => ({
                 id: doc.id,
                 ...doc.data(),
                 date: doc.data().date.toDate(),
             }));
-            onUpdate(meetings);
+
+            let prevMeeting = null;
+
+            if (count === 1 && meetings.length > 0) {
+                const firstDate = meetings[0].date;
+
+                const prevQuery = query(
+                    collection(db, 'meetings'),
+                    orderBy('date', 'asc'),
+                    where('date', '<', firstDate),
+                    limit(1)
+                );
+
+                const prevSnapshot = await getDocs(prevQuery);
+                if (!prevSnapshot.empty) {
+                    const prevDoc = prevSnapshot.docs[0];
+                    prevMeeting = {
+                        id: prevDoc.id,
+                        ...prevDoc.data(),
+                        date: prevDoc.data().date.toDate(),
+                    };
+                }
+            }
+
+            const combined = prevMeeting
+                ? [prevMeeting, ...meetings]
+                : meetings;
+            onUpdate(combined);
         },
         onError
     );

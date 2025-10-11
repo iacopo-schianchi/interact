@@ -13,7 +13,6 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { useModal } from '../../../../context/ModalContext';
 import ConfirmationModal from '../../../reusable/ConfirmationModal.jsx/ConfirmationModal';
-import Autocomplete from '../../../reusable/Autocomplete/Autocomplete';
 import EditParticipationModal from './EditParticipationModal';
 
 export default function AddEventModal({

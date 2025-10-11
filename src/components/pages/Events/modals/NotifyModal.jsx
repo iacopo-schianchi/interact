@@ -11,6 +11,8 @@ export default function NotifyModal({ event, meetingId }) {
     const { closeModal } = useModal();
     const { meetings } = useMeeting();
 
+    const currentMeeting = meetings[meetings.length - 1];
+
     async function onSend() {
         const backups = event.backups.map((b) => b.email);
         const officers = event.participants
@@ -34,7 +36,7 @@ Click this link to sign up: [TODO: add link]`;
         )}&body=${encodeURIComponent(body)}`;
 
         window.open(mailtoLink, '_blank');
-        await cancelEvent(meetings[0].id, event.id, auth.currentUser.uid);
+        await cancelEvent(currentMeeting.id, event.id, auth.currentUser.uid);
 
         closeModal();
     }

@@ -238,6 +238,7 @@ export const normalizeRankings = (eventPreferencesArray) => {
         const prefs = ev.preferences || {};
         Object.keys(prefs).forEach((uid) => {
             const rawRank = prefs[uid] && prefs[uid].rank;
+            if (rawRank === -1) return;
             const rank =
                 typeof rawRank === 'number' && isFinite(rawRank)
                     ? rawRank
@@ -271,9 +272,19 @@ export const normalizeRankings = (eventPreferencesArray) => {
 };
 
 export const assignToEvent = (preferences, totalSpots, meetingId) => {
-    const G = eventToGraph(preferences, meetingId);
+    const validPreferences = Object.fromEntries(
+        Object.entries(preferences).filter(([_uid, pref]) => pref.rank !== -1)
+    );
+    const backupPreferences = Object.fromEntries(
+        Object.entries(preferences).filter(([_uid, pref]) => pref.rank === -1)
+    );
+
+    const G = eventToGraph(validPreferences, meetingId);
     const assigned = solveILP(G, totalSpots);
-    const backups = G.nodes.filter((v) => !assigned.includes(v));
+    const backups = [
+        ...G.nodes.filter((v) => !assigned.includes(v)),
+        ...Object.keys(backupPreferences),
+    ];
 
     return { assigned, backups };
 };
@@ -325,4 +336,31 @@ export const assignEvents = (eventPreferencesInput, meetingId) => {
     }
 
     return eventAssignment;
+};
+
+export const meetsEventRequirements = (
+    event,
+    userStatistics,
+    prevEvents,
+    uid
+) => {
+    if (userStatistics.events < event.minEvents) return false;
+
+    if (event.ifIn) {
+        const requiredEvent = prevEvents.find((e) => e.id === event.ifIn);
+        const isInRequiredEvent = requiredEvent?.participants.some(
+            (p) => p.id === uid
+        );
+        if (!isInRequiredEvent) return false;
+    }
+
+    if (event.ifNotIn) {
+        const prohibitedEvent = prevEvents.find((e) => e.id === event.ifNotIn);
+        const isInProhibitedEvent = prohibitedEvent?.participants.some(
+            (p) => p.id === uid
+        );
+        if (isInProhibitedEvent) return false;
+    }
+
+    return true;
 };
