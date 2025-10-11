@@ -17,15 +17,26 @@ import './Events.css';
 import AddEventModal from './modals/AddEventModal';
 import { assignEvents } from '../../../utils/helpers';
 import ConfirmationModal from '../../reusable/ConfirmationModal.jsx/ConfirmationModal';
+import AssignmentScreen from '../EventAssignment/AssignmentScreen';
+import { useState } from 'react';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
     const { user, loading: loadingUser } = useUser();
+    const [meetingAssignment, setMeetingAssignment] = useState(null);
 
     if (loadingUser || loadingMeeting) return <p>Loading...</p>; // TODO: loading spinner
     if (error) return <p>Error: {error}</p>; // TODO: error modal
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;
+
+    if (meetingAssignment)
+        return (
+            <AssignmentScreen
+                meeting={meetingAssignment}
+                onBack={() => setMeetingAssignment(null)}
+            />
+        );
 
     return (
         <div className="page officer-events">
@@ -37,7 +48,7 @@ export default function OfficerEvents() {
                         <Meeting
                             meeting={meeting}
                             lastMeeting={i === 0 ? null : meetings[i - 1]}
-                            isCurrentMeeting={i == 0}
+                            showAssignment={() => setMeetingAssignment(meeting)}
                             key={meeting.id}
                         />
                     )
@@ -47,7 +58,7 @@ export default function OfficerEvents() {
     );
 }
 
-function Meeting({ meeting, lastMeeting, isCurrentMeeting = false }) {
+function Meeting({ meeting, lastMeeting, showAssignment }) {
     const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
 
@@ -169,10 +180,17 @@ function Meeting({ meeting, lastMeeting, isCurrentMeeting = false }) {
     );
 
     const inProgressButtons = (
-        <>
-            <Button text="End meeting" type="dark" onClick={onEndMeeting} />
-            <p>Meeting in progress...</p>
-        </>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Button text="End meeting" type="dark" onClick={onEndMeeting} />
+                <p>Meeting in progress...</p>
+            </div>
+            <Button
+                text="Hypothetical assignment"
+                customStyles={{ width: 'fit-content' }}
+                onClick={showAssignment}
+            />
+        </div>
     );
 
     let renderedButtons =

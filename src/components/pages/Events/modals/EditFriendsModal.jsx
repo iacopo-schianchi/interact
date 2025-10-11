@@ -7,6 +7,7 @@ import './EditFriendsModal.css';
 import { useModal } from '../../../../context/ModalContext';
 import { auth } from '../../../../firebase';
 import Autocomplete from '../../../reusable/Autocomplete/Autocomplete';
+import { getUserRole } from '../../../../utils/helpers';
 
 export default function EditFriendsModal({
     eventId,
@@ -32,7 +33,11 @@ export default function EditFriendsModal({
                   ),
                   searchTerms: [info.name.toLowerCase()],
               }))
-              .filter((member) => member.uid != auth.currentUser.uid)
+              .filter(
+                  (member) =>
+                      member.uid != auth.currentUser.uid &&
+                      getUserRole(user?.roles, member.uid).role != 'officer'
+              )
         : [];
 
     function addFriend(opt) {

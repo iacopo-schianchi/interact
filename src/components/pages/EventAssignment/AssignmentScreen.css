@@ -1,0 +1,24 @@
+.assignment-screen {
+    padding: var(--page-padding);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.assignment-screen ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+    margin: 0.5em 0;
+}
+
+.assignment-screen li {
+    color: var(--body-text-color);
+}
+
+.assignment-screen ol p {
+    margin-left: -1.5em;
+}
+
+.assignment-screen .hidden {
+    display: none;
+}

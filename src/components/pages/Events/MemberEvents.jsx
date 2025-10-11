@@ -15,6 +15,7 @@ import SignUpModal from './modals/SignUpModal';
 import EditFriendsModal from './modals/EditFriendsModal';
 import { meetsEventRequirements } from '../../../utils/helpers';
 import { addEventBackup } from '../../../requests/meetingRequests';
+import AssignmentModal from '../EventAssignment/AssignmentModal';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
@@ -69,7 +70,7 @@ export default function MemberEvents() {
                         userStatistics={
                             user?.allUserStatistics?.[auth.currentUser.uid]
                         }
-                        meetingId={currentMeeting.id}
+                        meeting={currentMeeting}
                     />
                 ) : (
                     <p>No events for this meeting</p>
@@ -209,7 +210,7 @@ function OpenEvents({ events }) {
 /**
  * Shows weekly events to be selected
  */
-function WeeklyEvents({ events, lastMeeting, userStatistics, meetingId }) {
+function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
     const { preferences, setPreferences, updatePreferences, lastSave } =
         usePreferences();
     const { openModal } = useModal();
@@ -281,6 +282,10 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meetingId }) {
 
     return (
         <div className="event-container">
+            <Button
+                text="Hypothetical events"
+                onClick={() => openModal(<AssignmentModal meeting={meeting} />)}
+            />
             {!isEqual(preferences, lastSave) && (
                 <>
                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

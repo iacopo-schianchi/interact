@@ -1,0 +1,13 @@
+.assignment-modal ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+    margin: 0.5em 0;
+}
+
+.assignment-modal li {
+    color: var(--body-text-color);
+}
+
+.assignment-modal h4 {
+    margin-top: 10px;
+}

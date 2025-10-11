@@ -17,8 +17,8 @@ export default function SignUpModal({ event }) {
     );
     const { user } = useUser();
 
-    function getUserEmail(uid) {
-        return user?.allUserStatistics?.[uid].email;
+    function getUser(uid) {
+        return user?.allUserStatistics?.[uid];
     }
 
     const currentMeeting = meetings[meetings.length - 1];
@@ -39,10 +39,10 @@ export default function SignUpModal({ event }) {
             });
         }
 
-        const backups = event.backups.map((b) => getUserEmail(b.id));
+        const backups = event.backups.map((b) => getUser(b.id).email);
         const officers = event.participants
             .filter((p) => p.officer)
-            .map((o) => getUserEmail(o.id));
+            .map((o) => getUser(o.id).email);
 
         // TODO: use real sponsor email.
         // TODO: always send to P/VP
@@ -52,9 +52,11 @@ export default function SignUpModal({ event }) {
         const subject = `Open spot for ${event.name}`;
         const body = `Dear officers and backups,
     
-I am not able to make it to ${event.name}.
-    
-Click this link to sign up: [TODO: add link]`;
+${
+    usedSubId
+        ? `I am replacing ${getUser(usedSubId).name} for ${event.name}`
+        : `I am signing up for ${event.name}`
+}`;
 
         const mailtoLink = `https://mail.google.com/mail/u/0/?fs=1&tf=cm&to=${recipients}&su=${encodeURIComponent(
             subject
