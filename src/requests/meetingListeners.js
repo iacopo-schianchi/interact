@@ -14,12 +14,13 @@ export function subscribeToMeetings(count, onUpdate, onError) {
     // TODO: add "passed" bool to meetings.
     // set to true when next meeting is ended.
     // return only where passed == false.
+
     const meetingQuery = count
         ? query(
               collection(db, 'meetings'),
-              orderBy('date', 'asc'),
-              where('ended', '==', false),
-              limit(count)
+              where('date', '<', new Date()),
+              orderBy('date', 'desc'),
+              limit(1)
           )
         : query(collection(db, 'meetings'), orderBy('date', 'asc'));
 
@@ -39,7 +40,7 @@ export function subscribeToMeetings(count, onUpdate, onError) {
 
                 const prevQuery = query(
                     collection(db, 'meetings'),
-                    orderBy('date', 'asc'),
+                    orderBy('date', 'desc'),
                     where('date', '<', firstDate),
                     limit(1)
                 );

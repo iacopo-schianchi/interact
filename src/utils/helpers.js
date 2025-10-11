@@ -346,6 +346,8 @@ export const meetsEventRequirements = (
 ) => {
     if (userStatistics.events < event.minEvents) return false;
 
+    console.log(uid, prevEvents);
+
     if (event.ifIn) {
         const requiredEvent = prevEvents.find((e) => e.id === event.ifIn);
         const isInRequiredEvent = requiredEvent?.participants.some(

@@ -156,9 +156,13 @@ export const MeetingProvider = ({ children }) => {
                                                         userParticipation,
                                                 },
                                             };
+                                            console.log(newUserMeetings);
                                             setUser((prevUser) => ({
                                                 ...prevUser,
-                                                meetings: newUserMeetings,
+                                                meetings: {
+                                                    ...prevUser.meetings,
+                                                    ...newUserMeetings,
+                                                },
                                             }));
                                         }
 

@@ -10,14 +10,20 @@ import { useUser } from '../../../../context/UserContext';
 export default function NotifyModal({ event, meetingId }) {
     const { closeModal } = useModal();
     const { meetings } = useMeeting();
+    const { user } = useUser();
 
     const currentMeeting = meetings[meetings.length - 1];
 
+    function getUserEmail(uid) {
+        return user?.allUserStatistics?.[uid].email;
+    }
+
     async function onSend() {
-        const backups = event.backups.map((b) => b.email);
+        const backups = event.backups.map((b) => getUserEmail(b.id));
+        console.log(event, backups);
         const officers = event.participants
             .filter((p) => p.officer)
-            .map((o) => o.email);
+            .map((o) => getUserEmail(o.id));
 
         // TODO: use real sponsor email.
         // TODO: always send to P/VP

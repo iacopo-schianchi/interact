@@ -24,9 +24,15 @@ export default function MemberEvents() {
     const currentMeeting = meetings ? meetings[meetings.length - 1] : null;
     const lastMeeting = meetings?.length > 0 ? meetings[0] : null;
 
+    console.log(meetings);
+
     useEffect(() => {
         if (!meetings || !currentMeeting || !user.meetings) return;
         const events = currentMeeting.events;
+
+        if (!user.meetings[currentMeeting.id]) {
+            return;
+        }
 
         if (currentMeeting.ended) {
             setPageContent(
@@ -70,7 +76,6 @@ export default function MemberEvents() {
                 )}
             </>
         );
-        // TODO: show in-meeting events
     }, [meetings]);
 
     return (
@@ -122,6 +127,8 @@ function YourEvents({ events, userEvents, meetingId }) {
                 }
             />
         ));
+
+    console.log(events);
 
     return (
         <div className="event-container">
@@ -354,7 +361,8 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meetingId }) {
                     />
                 );
 
-                let meetsRequirements = true;
+                let meetsRequirements =
+                    userStatistics.events >= event.minEvents;
                 if (lastMeeting)
                     meetsRequirements = meetsEventRequirements(
                         event,

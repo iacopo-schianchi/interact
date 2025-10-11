@@ -15,6 +15,11 @@ export default function SignUpModal({ event }) {
     const [subId, setSubId] = useState(
         event.cancelled.length == 1 ? event.cancelled[0].id : null
     );
+    const { user } = useUser();
+
+    function getUserEmail(uid) {
+        return user?.allUserStatistics?.[uid].email;
+    }
 
     const currentMeeting = meetings[meetings.length - 1];
 
@@ -34,10 +39,10 @@ export default function SignUpModal({ event }) {
             });
         }
 
-        const backups = event.backups.map((b) => b.email);
+        const backups = event.backups.map((b) => getUserEmail(b.id));
         const officers = event.participants
             .filter((p) => p.officer)
-            .map((o) => o.email);
+            .map((o) => getUserEmail(o.id));
 
         // TODO: use real sponsor email.
         // TODO: always send to P/VP
