@@ -284,6 +284,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
         <div className="event-container">
             <Button
                 text="Hypothetical events"
+                customStyles={{ width: 'fit-content' }}
                 onClick={() => openModal(<AssignmentModal meeting={meeting} />)}
             />
             {!isEqual(preferences, lastSave) && (
