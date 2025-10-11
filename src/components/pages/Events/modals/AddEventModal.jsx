@@ -14,6 +14,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useModal } from '../../../../context/ModalContext';
 import ConfirmationModal from '../../../reusable/ConfirmationModal.jsx/ConfirmationModal';
 import EditParticipationModal from './EditParticipationModal';
+import { useToast } from '../../../../context/ToastContext';
 
 export default function AddEventModal({
     meetingId,
@@ -23,6 +24,7 @@ export default function AddEventModal({
     const [selectingDate, setSelectingDate] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [addingParticipant, setAddingParticipant] = useState(false);
+    const { pushToast } = useToast();
 
     // restrictions state. ifNotIn: cannot be in prev event, ifIn: must be in prev event
     const [anyone, setAnyone] = useState(
@@ -86,8 +88,12 @@ export default function AddEventModal({
             requiredFieldsMissing.push('event count');
 
         if (requiredFieldsMissing.length != 0) {
-            // TODO: Add error toasts
-            alert('Missing: ' + requiredFieldsMissing.join(', '));
+            pushToast({
+                title: 'Missing fields',
+                body: `Please add ${requiredFieldsMissing.join(', ')}`,
+                cancelMs: 10000,
+                bsIcon: 'exclamation-circle-fill',
+            });
             return;
         }
 
