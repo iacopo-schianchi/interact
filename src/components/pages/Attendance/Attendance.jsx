@@ -1,0 +1,42 @@
+import { useMeeting } from '../../../context/MeetingContext';
+import { auth } from '../../../firebase';
+import './Attendance.css';
+import AttendanceCard from './AttendanceCard';
+
+export default function Attendance() {
+    const { meetings } = useMeeting();
+
+    if (!meetings) return;
+
+    let currentMeeting = null;
+    for (const meeting of meetings) {
+        if (meeting.ended) {
+            currentMeeting = meeting;
+            break;
+        }
+    }
+
+    if (!currentMeeting || !currentMeeting.events) return;
+
+    const eventsWithOfficer = currentMeeting?.events
+        ?.filter((e) =>
+            e?.participants?.find((p) => p.id === auth.currentUser.uid)
+        )
+        ?.filter((event) => !event.ended);
+
+    return (
+        <div className="attendance page">
+            <h1>Attendance</h1>
+            {eventsWithOfficer.length == 0 ? (
+                <p>You are not signed up for any upcoming events</p>
+            ) : (
+                eventsWithOfficer.map((event) => (
+                    <AttendanceCard
+                        meetingId={currentMeeting.id}
+                        event={event}
+                    />
+                ))
+            )}
+        </div>
+    );
+}

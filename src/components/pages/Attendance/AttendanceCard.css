@@ -1,0 +1,25 @@
+.attendance-card-container {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+.attendance-card-container .time-location {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    row-gap: 10px;
+}
+
+.attendance-card-container .time-location > div {
+    display: flex;
+    gap: 5px;
+}
+
+.attendance-card-container .in-progress-text {
+    color: var(--success-color);
+}
+
+.attendance-card-container .upcoming-text {
+    color: #ffae51;
+}

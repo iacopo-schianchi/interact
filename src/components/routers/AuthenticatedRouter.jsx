@@ -4,48 +4,67 @@ import {
     Route,
     Navigate,
 } from 'react-router-dom';
-import { UserProvider } from '../../context/UserContext';
+import { useUser } from '../../context/UserContext';
 import EventsRouter from '../pages/Events/EventsRouter';
 import Navbar from '../reusable/Navbar/Navbar';
-import { MeetingProvider } from '../../context/MeetingContext';
-import { PreferenceProvider } from '../../context/PreferenceContext';
-import { ModalProvider } from '../../context/ModalContext';
-import { ToastProvider } from '../../context/ToastContext';
+import Attendance from '../pages/Attendance/Attendance';
+import EventAttendance from '../pages/Attendance/EventAttendance';
 
 export default function AuthenticatedRouter() {
-    const pages = [
-        {
-            title: 'Events',
-            component: <EventsRouter />,
-        },
-        {
-            title: 'Notifications',
-            component: <h1>Notifications</h1>,
-        },
-    ];
+    const { user } = useUser();
+
+    const pages = {
+        member: [
+            {
+                title: 'Events',
+                component: <EventsRouter />,
+            },
+            {
+                title: 'Notifications',
+                component: <h1>Notifications</h1>,
+            },
+        ],
+        officer: [
+            {
+                title: 'Events',
+                component: <EventsRouter />,
+            },
+            {
+                title: 'Attendance',
+                component: <Attendance />,
+            },
+        ],
+        sponsor: [
+            {
+                title: 'Events',
+                component: <EventsRouter />,
+            },
+            {
+                title: 'Attendance',
+                component: <Attendance />,
+            },
+        ],
+    };
+
+    if (!user?.role) return;
 
     return (
-        <UserProvider>
-            <ToastProvider>
-                <MeetingProvider>
-                    <PreferenceProvider>
-                        <ModalProvider>
-                            <Router>
-                                <Routes>
-                                    <Route
-                                        path="/"
-                                        element={<Navbar pageDetails={pages} />}
-                                    />
-                                    <Route
-                                        path="*"
-                                        element={<Navigate to="/" replace />}
-                                    />
-                                </Routes>
-                            </Router>
-                        </ModalProvider>
-                    </PreferenceProvider>
-                </MeetingProvider>
-            </ToastProvider>
-        </UserProvider>
+        <Router>
+            <Routes>
+                <Route
+                    path="/:pageIndex?"
+                    element={
+                        <Navbar
+                            pageDetails={pages[user.role] ?? pages.member}
+                        />
+                    }
+                />
+                <Route
+                    path="/attendance/:meetingId/:eventId"
+                    element={<EventAttendance />}
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </Router>
     );
 }

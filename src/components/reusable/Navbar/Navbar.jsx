@@ -2,10 +2,15 @@ import { useState, useRef, useEffect } from 'react';
 import './Navbar.css';
 import Button from '../Button/Button';
 import { auth } from '../../../firebase';
+import { useParams } from 'react-router-dom';
 
 export default function Navbar({ pageDetails }) {
+    const { pageIndex } = useParams();
     const [pages, setPages] = useState(
-        pageDetails.map((page, i) => ({ ...page, open: i === 0 }))
+        pageDetails.map((page, i) => ({
+            ...page,
+            open: pageIndex ? i == pageIndex : i === 0,
+        }))
     );
     const [bgStyle, setBgStyle] = useState({ left: 10, width: 89.72 });
     const btnRefs = useRef([]);

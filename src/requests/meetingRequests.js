@@ -5,6 +5,7 @@ import {
     doc,
     getDoc,
     getDocs,
+    increment,
     orderBy,
     query,
     runTransaction,
@@ -401,49 +402,39 @@ export const endMeeting = async (meetingId, eventAssignment) => {
     }
 };
 
-export const addEventBackup = async (meetingId, eventId, uid) => {
-    // CHANGE TO UPDATE PREFERENCES AND ASSIGN BY OFFICERS/SPONSORS
-    // try {
-    //     console.log(meetingId, eventId, uid);
-    //     const participantsRef = doc(
-    //         db,
-    //         'meetings',
-    //         meetingId,
-    //         'events',
-    //         eventId,
-    //         'participationInfo',
-    //         'participants'
-    //     );
-    //     await updateDoc(participantsRef, {
-    //         [uid]: {
-    //             backup: false,
-    //             cancelled: false,
-    //         },
-    //     });
-    //     return { success: true };
-    // } catch (error) {
-    //     const msg = `Error adding backup: ${error}`;
-    //     console.error(msg);
-    //     return { success: false, message: msg };
-    // }
-};
+export const endEventAttendance = async (
+    meetingId,
+    eventId,
+    attended,
+    missed,
+    eventCount,
+    minutes
+) => {
+    try {
+        await runTransaction(db, async (transaction) => {
+            const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
+            transaction.update(eventRef, { ended: true });
 
-export const removeEventBackup = async (meetingId, eventId, uid) => {
-    // try {
-    //     const participantsRef = doc(
-    //         db,
-    //         'meetings',
-    //         meetingId,
-    //         'events',
-    //         eventId,
-    //         'participationInfo',
-    //         'participants'
-    //     );
-    //     await updateDoc(participantsRef, { [uid]: deleteField() });
-    //     return { success: true };
-    // } catch (error) {
-    //     const msg = `Error removing backup: ${error}`;
-    //     console.error(msg);
-    //     return { success: false, message: msg };
-    // }
+            for (const attendee of attended) {
+                const statisticsRef = doc(db, 'statistics', 'users');
+                transaction.update(statisticsRef, {
+                    [`${attendee}.events`]: increment(eventCount),
+                    [`${attendee}.volunteerMinutes`]: increment(minutes),
+                });
+            }
+
+            for (const missedUser of missed) {
+                const statisticsRef = doc(db, 'statistics', 'users');
+                transaction.update(statisticsRef, {
+                    [`${missedUser}.events`]: increment(-1),
+                });
+            }
+        });
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error finalizing attendance: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
+    }
 };

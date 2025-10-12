@@ -41,6 +41,7 @@ export default function AddEventModal({
         eventCount: '1',
         startDate: null,
         endDate: null,
+        ended: false,
         onlyBackup: true, // false = if they don't meet event/previous even requirements, they cannot sign up at all
         minEvents: 0,
         ifNotIn: null,

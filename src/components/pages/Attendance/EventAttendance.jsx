@@ -1,0 +1,173 @@
+import { useNavigate, useParams } from 'react-router-dom';
+import './EventAttendance.css';
+import { useMeeting } from '../../../context/MeetingContext';
+import { useUser } from '../../../context/UserContext';
+import { getUserRole } from '../../../utils/helpers';
+import { auth } from '../../../firebase';
+import { useState, useEffect } from 'react';
+import Button from '../../reusable/Button/Button';
+import { useModal } from '../../../context/ModalContext';
+import ConfirmationModal from '../../reusable/ConfirmationModal.jsx/ConfirmationModal';
+import { endEventAttendance } from '../../../requests/meetingRequests';
+
+export default function EventAttendance() {
+    const { meetingId, eventId } = useParams();
+    const { meetings } = useMeeting();
+    const { user } = useUser();
+    const { openModal, closeModal } = useModal();
+    const [userAttendance, setUserAttendance] = useState({});
+    const [cancelledUsers, setCancelledUsers] = useState({});
+    const navigate = useNavigate();
+
+    function getUser(uid) {
+        return user?.allUserStatistics?.[uid];
+    }
+
+    const eventMeeting = meetings?.find((meeting) => meeting.id === meetingId);
+    const event = eventMeeting?.events?.find((event) => event.id === eventId);
+
+    const isOfficer =
+        getUserRole(user?.roles, auth.currentUser.uid)?.role === 'officer';
+    if (!isOfficer) return <p>Only officers can take attendance</p>;
+
+    useEffect(() => {
+        if (!event) return;
+
+        const substitutedUsers = {};
+        const initialAttendance = {};
+        const initialledCancelledUsers = {};
+
+        event.participants?.forEach((participant) => {
+            initialAttendance[participant.id] = false;
+            if (participant.substitutingFor)
+                substitutedUsers[participant.substitutingFor] = true;
+        });
+
+        event.cancelled?.forEach((participant) => {
+            if (!!!substitutedUsers[participant.id]) {
+                initialledCancelledUsers[participant.id] = false;
+            }
+        });
+
+        setUserAttendance(initialAttendance);
+        setCancelledUsers(initialledCancelledUsers);
+    }, [event]);
+
+    async function onEnd() {
+        const attendedUIDs = Object.entries({
+            ...userAttendance,
+            ...cancelledUsers,
+        })
+            .filter(([_uid, attended]) => attended === true)
+            .map(([uid]) => uid);
+
+        const missedUIDs = Object.entries({
+            ...userAttendance,
+            ...cancelledUsers,
+        })
+            .filter(([_uid, attended]) => attended === false)
+            .map(([uid]) => uid);
+
+        const eventMinutes = Math.round(
+            (event.endDate - event.startDate) / (1000 * 60)
+        );
+
+        await endEventAttendance(
+            meetingId,
+            eventId,
+            attendedUIDs,
+            missedUIDs,
+            event.eventCount,
+            eventMinutes
+        );
+        closeModal();
+        navigate('/1');
+    }
+
+    function confirmEnd() {
+        openModal(
+            <ConfirmationModal
+                onConfirm={onEnd}
+                bodyText="If you end the event, it will no longer be visible and the attendance will be finalized"
+                confirmText="End event"
+            />
+        );
+    }
+
+    return (
+        <div className="event-attendance">
+            <div className="header">
+                <button className="back-button" onClick={() => navigate('/1')}>
+                    <i
+                        className="bi bi-arrow-left"
+                        style={{ fontSize: 30 }}
+                    ></i>
+                </button>
+                <h1>{event?.name} attendance</h1>
+            </div>
+            <div className="attendance-list">
+                {event?.participants?.map((participant, i) => (
+                    <>
+                        <label key={participant.id} className="attendance-item">
+                            <input
+                                type="checkbox"
+                                checked={!!userAttendance[participant.id]}
+                                onChange={() =>
+                                    setUserAttendance((prev) => ({
+                                        ...prev,
+                                        [participant.id]: !prev[participant.id],
+                                    }))
+                                }
+                            />
+                            {getUser(participant.id)?.name}
+                        </label>
+                        {i != event.participants.length - 1 && <hr />}
+                    </>
+                ))}
+            </div>
+            {Object.keys(cancelledUsers).length > 0 && (
+                <>
+                    <h4 style={{ marginTop: 10 }}>Cancelled</h4>
+                    <p>
+                        These members cancelled and were not replaced. They will
+                        probably not show up.
+                    </p>
+                    <div className="attendance-list">
+                        {Object.entries(cancelledUsers).map(
+                            ([uid, _present], i) => (
+                                <>
+                                    <label
+                                        key={uid}
+                                        className="attendance-item"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={!!cancelledUsers[uid]}
+                                            onChange={() =>
+                                                setCancelledUsers((prev) => ({
+                                                    ...prev,
+                                                    [uid]: !prev[uid],
+                                                }))
+                                            }
+                                        />
+                                        {getUser(uid)?.name}
+                                    </label>
+                                    {i !=
+                                        Object.keys(cancelledUsers).length -
+                                            1 && <hr />}
+                                </>
+                            )
+                        )}
+                    </div>
+                </>
+            )}
+            <p style={{ marginBottom: 30 }}>
+                (
+                {Object.values(cancelledUsers).filter((u) => u).length +
+                    Object.values(userAttendance).filter((u) => u).length}{' '}
+                / {event?.totalSpots})
+            </p>
+            <Button text="End event" type="dark" onClick={confirmEnd} />
+        </div>
+    );
+}

@@ -14,7 +14,6 @@ import { useUser } from '../../../context/UserContext';
 import SignUpModal from './modals/SignUpModal';
 import EditFriendsModal from './modals/EditFriendsModal';
 import { meetsEventRequirements } from '../../../utils/helpers';
-import { addEventBackup } from '../../../requests/meetingRequests';
 import AssignmentModal from '../EventAssignment/AssignmentModal';
 
 export default function MemberEvents() {
@@ -24,8 +23,6 @@ export default function MemberEvents() {
 
     const currentMeeting = meetings ? meetings[meetings.length - 1] : null;
     const lastMeeting = meetings?.length > 0 ? meetings[0] : null;
-
-    console.log(meetings);
 
     useEffect(() => {
         if (!meetings || !currentMeeting || !user.meetings) return;
