@@ -41,6 +41,18 @@
     font-family: 'Inter', 'Figtree', Arial, Helvetica, sans-serif;
 }
 
+body,
+html {
+    overflow: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+body::-webkit-scrollbar,
+html::-webkit-scrollbar {
+    display: none;
+}
+
 h1 {
     color: var(--header-color);
     font-size: var(--h1-size);
