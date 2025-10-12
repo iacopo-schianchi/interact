@@ -54,7 +54,6 @@ export const PreferenceProvider = ({ children }) => {
                 currentMeeting.id,
                 auth.currentUser.uid
             );
-            console.log(success);
 
             if (success) {
                 setPreferences(preferences);

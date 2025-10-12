@@ -20,7 +20,6 @@ export default function NotifyModal({ event, meetingId }) {
 
     async function onSend() {
         const backups = event.backups.map((b) => getUserEmail(b.id));
-        console.log(event, backups);
         const officers = event.participants
             .filter((p) => p.officer)
             .map((o) => getUserEmail(o.id));

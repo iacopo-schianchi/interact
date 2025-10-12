@@ -71,8 +71,6 @@ export const savePreferences = async (
         const batch = writeBatch(db);
         const newEventIds = new Set(preferences.map((p) => p.eventId));
 
-        console.log(meetingId, uid, preferences, lastPreferences);
-
         lastPreferences.forEach((lastPref) => {
             if (!newEventIds.has(lastPref.eventId)) {
                 const docRef = doc(

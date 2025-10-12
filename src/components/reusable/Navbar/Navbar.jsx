@@ -6,10 +6,13 @@ import { useParams } from 'react-router-dom';
 
 export default function Navbar({ pageDetails }) {
     const { pageIndex } = useParams();
+    const initialIndex =
+        typeof pageIndex === 'number' && !isNaN(pageIndex) ? pageIndex : 0;
+
     const [pages, setPages] = useState(
         pageDetails.map((page, i) => ({
             ...page,
-            open: pageIndex ? i == pageIndex : i === 0,
+            open: i == initialIndex,
         }))
     );
     const [bgStyle, setBgStyle] = useState({ left: 10, width: 89.72 });

@@ -26,7 +26,7 @@ export default function MemberEvents() {
 
     useEffect(() => {
         if (!meetings || !currentMeeting || !user.meetings) return;
-        const events = currentMeeting.events;
+        const events = currentMeeting.events.filter((e) => !e.ended);
 
         if (!user.meetings[currentMeeting.id]) {
             return;
@@ -125,8 +125,6 @@ function YourEvents({ events, userEvents, meetingId }) {
                 }
             />
         ));
-
-    console.log(events);
 
     return (
         <div className="event-container">
