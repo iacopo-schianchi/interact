@@ -9,6 +9,7 @@ import EventsRouter from '../pages/Events/EventsRouter';
 import Navbar from '../reusable/Navbar/Navbar';
 import Attendance from '../pages/Attendance/Attendance';
 import EventAttendance from '../pages/Attendance/EventAttendance';
+import MemberStatistics from '../pages/Statistics/MemberStatistics';
 
 export default function AuthenticatedRouter() {
     const { user } = useUser();
@@ -20,8 +21,8 @@ export default function AuthenticatedRouter() {
                 component: <EventsRouter />,
             },
             {
-                title: 'Notifications',
-                component: <h1>Notifications</h1>,
+                title: 'Statistics',
+                component: <MemberStatistics />,
             },
         ],
         officer: [

@@ -83,7 +83,11 @@ ${
 
     return (
         <Modal
-            title="Who are you replacing?"
+            title={
+                event.cancelled.length > 1
+                    ? 'Who are you replacing?'
+                    : 'Sign up?'
+            }
             onClose={closeModal}
             actions={sendButton}
         >
@@ -100,7 +104,8 @@ ${
                                 id: cancelled.id,
                                 children: (
                                     <p>
-                                        {cancelled.name} ({cancelled.email})
+                                        {getUser(cancelled.id)?.name} (
+                                        {getUser(cancelled.id)?.email})
                                     </p>
                                 ),
                             })),

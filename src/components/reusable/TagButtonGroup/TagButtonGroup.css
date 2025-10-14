@@ -1,0 +1,30 @@
+.tag-button-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tag-button-group .tag-button:first-child {
+    border-radius: var(--medium-radius) var(--small-radius) var(--small-radius)
+        var(--medium-radius);
+}
+
+.tag-button-group .tag-button:last-child {
+    border-radius: var(--small-radius) var(--medium-radius) var(--medium-radius)
+        var(--small-radius);
+}
+
+.tag-button {
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: var(--small-radius);
+    padding: 6px;
+    font-size: var(--large-text-size);
+    cursor: pointer;
+    transition-duration: var(--transition-duration);
+}
+
+.tag-button.selected {
+    background-color: rgb(from var(--accent-color) r g b / 20%);
+    border: 1px solid var(--accent-color);
+}

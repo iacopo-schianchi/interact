@@ -26,7 +26,7 @@ export default function MemberEvents() {
 
     useEffect(() => {
         if (!meetings || !currentMeeting || !user.meetings) return;
-        const events = currentMeeting.events.filter((e) => !e.ended);
+        const events = currentMeeting?.events?.filter((e) => !e.ended);
 
         if (!user.meetings[currentMeeting.id]) {
             return;

@@ -1,5 +1,12 @@
 import { auth, db } from '../firebase';
-import { deleteField, doc, getDoc, updateDoc } from 'firebase/firestore';
+import {
+    deleteField,
+    doc,
+    getDoc,
+    setDoc,
+    updateDoc,
+} from 'firebase/firestore';
+import { getClubYear } from '../utils/helpers';
 
 export const getRoles = async () => {
     try {
@@ -84,19 +91,59 @@ export const removeOfficer = async (meetingId, eventId, uid) => {
     }
 };
 
+export const getStatisticsConfig = async () => {
+    try {
+        const configRef = doc(db, 'statistics', 'config');
+        const configSnap = await getDoc(configRef);
+        if (!configSnap.exists())
+            return { success: false, message: 'Statistics config not found' };
+
+        const configData = configSnap.data();
+
+        return { success: true, data: configData };
+    } catch (error) {
+        const msg = `Error getting statistics config: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+};
+
 /**
  * Creates stats item for user
  */
-export const createStatistics = async (uid, name, email) => {
+export const createStatistics = async (
+    uid,
+    name,
+    email,
+    separatorMonth,
+    separatorDate
+) => {
     try {
+        const currentYear = getClubYear(separatorMonth, separatorDate);
         const statisticsRef = doc(db, 'statistics', 'users');
 
         await updateDoc(statisticsRef, {
             [uid]: {
                 name,
                 email,
-                events: 0,
+                startYear: currentYear,
+            },
+        });
+
+        const yearStatsRef = doc(
+            db,
+            'statistics',
+            'users',
+            'years',
+            currentYear
+        );
+        await updateDoc(yearStatsRef, {
+            [uid]: {
                 volunteerMinutes: 0,
+                events: 0,
             },
         });
 
@@ -112,18 +159,18 @@ export const createStatistics = async (uid, name, email) => {
 };
 
 /**
- * Gets all other users' info and statistics
+ * Creates yearly stats item for user
  */
-export const getAllUsers = async () => {
+export const createYearlyStatistics = async (uid, year) => {
     try {
-        const statisticsRef = doc(db, 'statistics', 'users');
-        const statisticsSnap = await getDoc(statisticsRef);
+        const yearStatsRef = doc(db, 'statistics', 'users', 'years', year);
+        await setDoc(
+            yearStatsRef,
+            { [uid]: { volunteerMinutes: 0, events: 0 } },
+            { merge: true }
+        );
 
-        if (!statisticsSnap.exists) {
-            return { success: false, message: 'Member statistics not found' };
-        }
-
-        return { success: true, data: statisticsSnap.data() };
+        return { success: true };
     } catch (error) {
         const msg = `Error creating statistics: ${error}`;
         console.error(msg);
@@ -133,3 +180,96 @@ export const getAllUsers = async () => {
         };
     }
 };
+
+/**
+ * Gets all users' info and statistics
+ */
+export async function getAllUsers(
+    currentUserId,
+    separatorMonth,
+    separatorDate
+) {
+    try {
+        const usersDocRef = doc(db, 'statistics', 'users');
+        const usersSnap = await getDoc(usersDocRef);
+        if (!usersSnap.exists())
+            return { success: false, message: 'User statistics not found' };
+
+        const usersData = usersSnap.data();
+        const currentUserEntry = usersData[currentUserId];
+        if (!currentUserEntry || !currentUserEntry.startYear)
+            return { success: false, message: 'No start year found' };
+
+        const startYear = Number(currentUserEntry.startYear);
+        const currentYear = getClubYear(separatorMonth, separatorDate);
+
+        const years = [];
+        for (let y = startYear; y <= currentYear; y++) years.push(String(y));
+
+        const yearDocs = await Promise.all(
+            years.map(async (year) => {
+                const ref = doc(db, 'statistics/users/years', year);
+                const snap = await getDoc(ref);
+                return snap.exists() ? { year, data: snap.data() } : null;
+            })
+        );
+
+        const result = {};
+        let overallEvents = 0;
+        let overallMinutes = 0;
+
+        for (const yearDoc of yearDocs.filter(Boolean)) {
+            const { year, data } = yearDoc;
+
+            const currentStats = data[currentUserId];
+            if (currentStats) {
+                result[currentUserId] = result[currentUserId] || {
+                    events: 0,
+                    volunteerMinutes: 0,
+                };
+                result[currentUserId][year] = currentStats;
+
+                overallEvents += currentStats.events || 0;
+                overallMinutes += currentStats.volunteerMinutes || 0;
+            }
+
+            if (year === String(currentYear)) {
+                for (const [uid, stats] of Object.entries(data)) {
+                    if (uid !== currentUserId) {
+                        result[uid] = { ...stats, ...usersData[uid] };
+                    } else {
+                        result[uid] = {
+                            ...result[uid],
+                            ...stats,
+                            ...usersData[uid],
+                        };
+                    }
+                }
+                if (!Object.keys(data).includes(currentUserId)) {
+                    await createYearlyStatistics(currentUserId, year);
+                    result[currentUserId] = {
+                        ...result[currentUserId],
+                        events: 0,
+                        volunteerMinutes: 0,
+                    };
+                }
+            }
+        }
+
+        if (result[currentUserId]) {
+            result[currentUserId].overall = {
+                events: overallEvents,
+                volunteerMinutes: overallMinutes,
+            };
+        }
+
+        return { success: true, data: result };
+    } catch (error) {
+        const msg = `Error fetching statistics: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+}

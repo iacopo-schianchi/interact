@@ -1,0 +1,93 @@
+.member-statistics .yearly-stats-container {
+    display: flex;
+    gap: 10px;
+}
+
+.member-statistics .year-select {
+    font-size: var(--h1-size);
+    font-weight: bold;
+    background-color: transparent;
+    border-radius: var(--medium-radius);
+}
+
+.member-statistics > h1 {
+    margin-bottom: 20px;
+}
+
+.member-statistics h4 {
+    margin-bottom: 6px;
+}
+
+.member-statistics .yearly-stats-container > .h-card {
+    width: 500px;
+    min-height: 208px;
+}
+
+.member-statistics .yearly-stats-container .subcontainer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.member-statistics .overall-container {
+    display: flex;
+    gap: 10px;
+}
+
+.member-statistics .overall-container > .h-card {
+    width: 250px;
+}
+
+.member-statistics .yearly-container > div {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+}
+.member-statistics .yearly-container .h-card {
+    width: 250px;
+}
+
+.member-statistics .yearly-stats-container .subcontainer > .h-card:first-child {
+    width: 250px;
+}
+
+.member-statistics .yearly-stats-container .subcontainer > .h-card:last-child {
+    width: 250px;
+}
+
+.member-statistics .leaderboard-container h1 {
+    margin-bottom: 20px;
+    margin-top: 40px;
+}
+
+@media (max-width: 900px) {
+    .member-statistics .yearly-stats-container {
+        flex-direction: column;
+    }
+
+    .member-statistics .yearly-stats-container > .h-card {
+        width: calc(100% - 20px);
+    }
+
+    .member-statistics .yearly-stats-container .subcontainer {
+        flex-direction: row;
+    }
+}
+
+@media (max-width: 460px) {
+    .member-statistics .yearly-stats-container .subcontainer {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .member-statistics .yearly-stats-container .subcontainer > .h-card {
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+}
+
+@media (max-width: 720px) {
+    .member-statistics .year-select {
+        font-size: 45px;
+    }
+}
