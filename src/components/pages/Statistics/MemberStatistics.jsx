@@ -54,39 +54,42 @@ export default function MemberStatistics() {
                     </h2>
                 </HCard>
             </div>
-            <div className="yearly-container">
-                <h1 style={{ marginTop: 40 }}>
-                    <select
-                        className="year-select"
-                        value={selectedYear}
-                        onChange={(e) => setSelectedYear(e.target.value)}
-                    >
-                        {years.map((year) => (
-                            <option>{year}</option>
-                        ))}
-                    </select>{' '}
-                    statistics
-                </h1>
+            {years.length > 1 && (
+                <div className="yearly-container">
+                    <h1 style={{ marginTop: 40 }}>
+                        <select
+                            className="year-select"
+                            value={selectedYear}
+                            onChange={(e) => setSelectedYear(e.target.value)}
+                        >
+                            {years.map((year) => (
+                                <option>{year}</option>
+                            ))}
+                        </select>{' '}
+                        statistics
+                    </h1>
 
-                <div>
-                    <HCard>
-                        <h4>Events</h4>
-                        <h2>{userStatistics[selectedYear].events}</h2>
-                    </HCard>
-                    <HCard>
-                        <h4>Volunteer hours</h4>
-                        <h2>
-                            {Math.floor(
-                                userStatistics[selectedYear].volunteerMinutes /
-                                    60
-                            )}
-                            h{' '}
-                            {userStatistics[selectedYear].volunteerMinutes % 60}
-                            m
-                        </h2>
-                    </HCard>
+                    <div>
+                        <HCard>
+                            <h4>Events</h4>
+                            <h2>{userStatistics?.[selectedYear]?.events}</h2>
+                        </HCard>
+                        <HCard>
+                            <h4>Volunteer hours</h4>
+                            <h2>
+                                {Math.floor(
+                                    userStatistics[selectedYear]
+                                        .volunteerMinutes / 60
+                                )}
+                                h{' '}
+                                {userStatistics[selectedYear].volunteerMinutes %
+                                    60}
+                                m
+                            </h2>
+                        </HCard>
+                    </div>
                 </div>
-            </div>
+            )}
             <Leaderboard
                 allUserStats={user?.allUserStatistics}
                 roles={user?.roles}

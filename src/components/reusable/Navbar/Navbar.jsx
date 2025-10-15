@@ -5,6 +5,8 @@ import { auth } from '../../../firebase';
 import { useParams } from 'react-router-dom';
 import { useUser } from '../../../context/UserContext';
 import sponsorLogo from '../../../assets/profile-logo.png';
+import { useModal } from '../../../context/ModalContext';
+import QRCodeModal from './QRCodeModal';
 
 export default function Navbar({ pageDetails }) {
     const { pageIndex } = useParams();
@@ -33,6 +35,7 @@ export default function Navbar({ pageDetails }) {
         />
     );
     const { user } = useUser();
+    const { openModal } = useModal();
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
     function openPage(newIndex) {
@@ -52,6 +55,10 @@ export default function Navbar({ pageDetails }) {
                 {auth?.currentUser?.displayName?.[0] || '?'}
             </div>
         );
+    }
+
+    function showQRCode() {
+        openModal(<QRCodeModal uid={auth.currentUser.uid} />);
     }
 
     useEffect(() => {
@@ -116,12 +123,14 @@ export default function Navbar({ pageDetails }) {
                 <button style={{ all: 'unset' }}> {profileImg}</button>
                 {profileMenuOpen && (
                     <div className="profile-menu">
-                        <Button
-                            text=""
-                            bsIcon="brightness-high"
-                            type="transparent"
-                            onClick={() => alert('Todo')}
-                        />
+                        {user?.role === 'member' && (
+                            <Button
+                                text="Show QR code"
+                                bsIcon="qr-code"
+                                type="transparent"
+                                onClick={showQRCode}
+                            />
+                        )}
                         <Button
                             text="Sign out"
                             bsIcon="box-arrow-right"

@@ -54,6 +54,10 @@
     gap: 10px;
 }
 
+.user-info-container .profile-menu .button {
+    width: 100%;
+}
+
 .user-info-container .profile-img {
     height: 50px;
     width: 50px;
