@@ -1,6 +1,7 @@
 import './Login.css';
 import logo from '../../../assets/logo.png';
 import MemberForm from './MemberForm';
+import SponsorForm from './SponsorForm';
 
 export default function Login({ role }) {
     return (
@@ -11,6 +12,7 @@ export default function Login({ role }) {
             <div className="signup-form">
                 <h1>Welcome</h1>
                 {role === 'member' && <MemberForm />}
+                {role === 'sponsor' && <SponsorForm />}
             </div>
         </div>
     );

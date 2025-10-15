@@ -29,8 +29,20 @@
     gap: 22px;
 }
 
+.login .sponsor-form,
 .login .member-form {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    max-width: 248px;
+}
+
+.login .sponsor-form .input-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.login .sponsor-form .error-text {
+    color: #ff2c2c;
 }
