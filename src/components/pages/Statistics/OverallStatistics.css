@@ -1,0 +1,21 @@
+.overall-statistics h1 {
+    margin-bottom: 20px;
+}
+
+.overall-statistics .overall-container {
+    display: flex;
+    gap: 10px;
+}
+
+.overall-statistics .overall-container > .h-card {
+    width: 250px;
+}
+
+.overall-statistics .member-stats {
+    margin-top: 20px;
+}
+
+.member-stats .autocomplete {
+    margin-bottom: 20px;
+    max-width: 400px;
+}

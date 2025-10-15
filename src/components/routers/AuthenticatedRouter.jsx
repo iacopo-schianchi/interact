@@ -10,6 +10,7 @@ import Navbar from '../reusable/Navbar/Navbar';
 import Attendance from '../pages/Attendance/Attendance';
 import EventAttendance from '../pages/Attendance/EventAttendance';
 import MemberStatistics from '../pages/Statistics/MemberStatistics';
+import OfficerStatistics from '../pages/Statistics/OfficerStatistics';
 
 export default function AuthenticatedRouter() {
     const { user } = useUser();
@@ -34,6 +35,10 @@ export default function AuthenticatedRouter() {
                 title: 'Attendance',
                 component: <Attendance />,
             },
+            {
+                title: 'Statistics',
+                component: <OfficerStatistics />,
+            },
         ],
         sponsor: [
             {
@@ -43,6 +48,10 @@ export default function AuthenticatedRouter() {
             {
                 title: 'Attendance',
                 component: <Attendance />,
+            },
+            {
+                title: 'Statistics',
+                component: <OfficerStatistics />,
             },
         ],
     };

@@ -3,7 +3,7 @@ import './Leaderboard.css';
 import TagButtonGroup from '../../reusable/TagButtonGroup/TagButtonGroup';
 import HCard from '../../reusable/Card/HCard';
 import { auth } from '../../../firebase';
-import { getUserRole } from '../../../utils/helpers';
+import { getHourString, getUserRole } from '../../../utils/helpers';
 
 export default function Leaderboard({ allUserStats, roles }) {
     const userStats = { ...allUserStats };
@@ -11,13 +11,6 @@ export default function Leaderboard({ allUserStats, roles }) {
     const [rankField, setRankField] = useState('events'); // 'events' | 'volunteerMinutes'
     const [screenWidth, setScreenWidth] = useState(window.innerWidth);
     const singleList = screenWidth < 520;
-
-    function getHourString(inputMins) {
-        const hours = Math.floor(inputMins / 60);
-        const minutes = String(inputMins % 60).padStart(2, '0');
-
-        return `${hours}h ${minutes}m`;
-    }
 
     useEffect(() => {
         const handleResize = () => {
@@ -117,7 +110,7 @@ export default function Leaderboard({ allUserStats, roles }) {
                             </HCard>
                         ))}
                     </div>
-                    {rankedUserStats.rank > 10 && (
+                    {rankedUserStats?.rank > 10 && (
                         <HCard
                             classNames="highlighted"
                             style={{ marginTop: 40 }}
@@ -138,6 +131,15 @@ export default function Leaderboard({ allUserStats, roles }) {
                                 </p>
                             </div>
                         </HCard>
+                    )}
+                    {ranked[0].events >= 15 && (
+                        <p className="active-members">
+                            <strong>Active members (15+ events): </strong>
+                            {ranked
+                                .filter((user) => user.events >= 15)
+                                .map((user) => user.name)
+                                .join(', ')}
+                        </p>
                     )}
                 </div>
             ) : (

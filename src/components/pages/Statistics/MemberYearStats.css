@@ -1,0 +1,14 @@
+.count-summer {
+    color: var(--body-text-color);
+    font-size: var(--small-text-size);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.count-summer input[type='checkbox'] {
+    cursor: pointer;
+    accent-color: var(--accent-color);
+    width: 14px;
+}

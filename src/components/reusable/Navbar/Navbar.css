@@ -38,6 +38,8 @@
     align-items: flex-end;
     gap: 10px;
     height: 60px;
+    position: fixed;
+    z-index: 1000;
 }
 
 .user-info-container .profile-menu {

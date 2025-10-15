@@ -373,3 +373,10 @@ export const getClubYear = (separatorMonth, separatorDate) => {
 
     return now < boundaryDate ? year - 1 : year;
 };
+
+export const getHourString = (inputMins) => {
+    const hours = Math.floor(inputMins / 60);
+    const minutes = String(inputMins % 60).padStart(2, '0');
+
+    return `${hours}h ${minutes}m`;
+};
