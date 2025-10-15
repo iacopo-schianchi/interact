@@ -57,11 +57,7 @@ export default function OverallStatistics() {
                   ),
                   searchTerms: [info.name.toLowerCase(), info.email],
               }))
-              .filter(
-                  (member) =>
-                      member.uid != auth.currentUser.uid &&
-                      getUserRole(user?.roles, member.uid).role != 'officer'
-              )
+              .filter((member) => member.uid != auth.currentUser.uid)
         : [];
 
     return (
@@ -113,8 +109,6 @@ export default function OverallStatistics() {
                 allUserStats={user.allUserStatistics}
                 roles={user.roles}
             />
-            {/* TODO: member stats */}
-            {/* Add leaderboard */}
         </div>
     );
 }

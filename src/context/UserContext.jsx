@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
     getAllUsers,
+    getAllUsersSponsor,
     getRoles,
     getStatisticsConfig,
 } from '../requests/userRequests';
@@ -24,11 +25,22 @@ export const UserProvider = ({ children }) => {
 
             const { data: statsConfig } = await getStatisticsConfig();
 
-            const { data: allUserStatistics } = await getAllUsers(
-                auth.currentUser.uid,
-                statsConfig.startMonth,
-                statsConfig.startDate
-            );
+            let allUserStatistics = {};
+
+            if (userRole.role === 'sponsor') {
+                const { data: stats } = await getAllUsersSponsor(
+                    statsConfig.startMonth,
+                    statsConfig.startDate
+                );
+                allUserStatistics = stats;
+            } else {
+                const { data: stats } = await getAllUsers(
+                    auth.currentUser.uid,
+                    statsConfig.startMonth,
+                    statsConfig.startDate
+                );
+                allUserStatistics = stats;
+            }
 
             setUser({
                 roles: roleData,

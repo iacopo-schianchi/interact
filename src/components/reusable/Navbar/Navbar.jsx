@@ -3,11 +3,18 @@ import './Navbar.css';
 import Button from '../Button/Button';
 import { auth } from '../../../firebase';
 import { useParams } from 'react-router-dom';
+import { useUser } from '../../../context/UserContext';
+import sponsorLogo from '../../../assets/profile-logo.png';
 
 export default function Navbar({ pageDetails }) {
     const { pageIndex } = useParams();
     const initialIndex =
-        typeof pageIndex === 'number' && !isNaN(pageIndex) ? pageIndex : 0;
+        typeof Number(pageIndex) === 'number' &&
+        !isNaN(pageIndex) &&
+        pageIndex < pageDetails.length &&
+        pageIndex >= 0
+            ? pageIndex
+            : 0;
 
     const [pages, setPages] = useState(
         pageDetails.map((page, i) => ({
@@ -25,6 +32,7 @@ export default function Navbar({ pageDetails }) {
             onError={onLoadError}
         />
     );
+    const { user } = useUser();
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
     function openPage(newIndex) {
@@ -65,6 +73,18 @@ export default function Navbar({ pageDetails }) {
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, [pages]);
+
+    useEffect(() => {
+        if (user?.role === 'sponsor') {
+            setProfileImg(
+                <img
+                    src={sponsorLogo}
+                    className="profile-img"
+                    onError={onLoadError}
+                />
+            );
+        }
+    }, [user]);
 
     return (
         <>

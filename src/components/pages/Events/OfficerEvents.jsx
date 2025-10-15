@@ -61,6 +61,7 @@ export default function OfficerEvents() {
 function Meeting({ meeting, lastMeeting, showAssignment }) {
     const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
+    const { user } = useUser();
 
     const meetingString = meeting.date.toLocaleString('en-US', {
         month: 'long',
@@ -215,9 +216,12 @@ function Meeting({ meeting, lastMeeting, showAssignment }) {
                                 event={event}
                                 actions={
                                     <>
-                                        {event.participants.find(
-                                            (p) => p.id == auth.currentUser.uid
-                                        ) ? (
+                                        {user.role === 'sponsor' ? (
+                                            <></>
+                                        ) : event.participants.find(
+                                              (p) =>
+                                                  p.id == auth.currentUser.uid
+                                          ) ? (
                                             <Button
                                                 text="Don't attend"
                                                 bsIcon="dash-circle"

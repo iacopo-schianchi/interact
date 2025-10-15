@@ -273,3 +273,45 @@ export async function getAllUsers(
         };
     }
 }
+
+export async function getAllUsersSponsor(separatorMonth, separatorDate) {
+    try {
+        const usersDocRef = doc(db, 'statistics', 'users');
+        const usersSnap = await getDoc(usersDocRef);
+        if (!usersSnap.exists())
+            return { success: false, message: 'User statistics not found' };
+
+        const usersData = usersSnap.data();
+        const currentYear = getClubYear(separatorMonth, separatorDate);
+
+        const ref = doc(
+            db,
+            'statistics',
+            'users',
+            'years',
+            String(currentYear)
+        );
+        const snap = await getDoc(ref);
+
+        if (!snap.exists()) {
+            return { success: false, message: 'Statistics not found' };
+        }
+
+        const yearStatistics = snap.data();
+
+        Object.entries(yearStatistics).forEach(([uid, stats]) => {
+            usersData[uid] = { ...usersData[uid], ...stats };
+        });
+
+        console.log(usersData);
+
+        return { success: true, data: usersData };
+    } catch (error) {
+        const msg = `Error fetching statistics for sponsor: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+}

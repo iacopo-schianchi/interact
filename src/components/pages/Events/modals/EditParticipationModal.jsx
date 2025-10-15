@@ -19,6 +19,8 @@ export default function EditParticipationModal({
     const [backups, setBackups] = useState(event?.backups ?? []);
     const { user } = useUser();
 
+    console.log(user);
+
     const members = user?.allUserStatistics
         ? Object.entries(user.allUserStatistics).map(
               ([uid, { name, email }]) => ({
@@ -94,6 +96,8 @@ export default function EditParticipationModal({
     const saveButton = (
         <Button text="Save" type="accent" onClick={saveParticipation} />
     );
+
+    console.log(participants, members);
 
     return (
         <Modal

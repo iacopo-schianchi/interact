@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import './EventAttendance.css';
 import { useMeeting } from '../../../context/MeetingContext';
 import { useUser } from '../../../context/UserContext';
-import { getUserRole } from '../../../utils/helpers';
+import { getClubYear, getUserRole } from '../../../utils/helpers';
 import { auth } from '../../../firebase';
 import { useState, useEffect } from 'react';
 import Button from '../../reusable/Button/Button';
@@ -26,9 +26,9 @@ export default function EventAttendance() {
     const eventMeeting = meetings?.find((meeting) => meeting.id === meetingId);
     const event = eventMeeting?.events?.find((event) => event.id === eventId);
 
-    const isOfficer =
-        getUserRole(user?.roles, auth.currentUser.uid)?.role === 'officer';
-    if (!isOfficer) return <p>Only officers can take attendance</p>;
+    const role = getUserRole(user?.roles, auth.currentUser.uid)?.role;
+    if (role != 'officer' && role != 'sponsor')
+        return <p>Only officers can take attendance</p>;
 
     useEffect(() => {
         if (!event) return;
@@ -78,7 +78,11 @@ export default function EventAttendance() {
             attendedUIDs,
             missedUIDs,
             event.eventCount,
-            eventMinutes
+            eventMinutes,
+            getClubYear(
+                user?.statsConfig?.startMonth,
+                user?.statsConfig?.startDate
+            )
         );
         closeModal();
         navigate('/1');
@@ -93,6 +97,8 @@ export default function EventAttendance() {
             />
         );
     }
+
+    console.log(userAttendance, cancelledUsers);
 
     return (
         <div className="event-attendance">
@@ -161,11 +167,17 @@ export default function EventAttendance() {
                     </div>
                 </>
             )}
-            <p style={{ marginBottom: 30 }}>
+            <p style={{ marginBottom: 5 }}>
                 (
                 {Object.values(cancelledUsers).filter((u) => u).length +
                     Object.values(userAttendance).filter((u) => u).length}{' '}
-                / {event?.totalSpots})
+                /{' '}
+                {Object.values(cancelledUsers).length +
+                    Object.values(userAttendance).length}
+                )
+            </p>
+            <p style={{ marginBottom: 30 }}>
+                ({event?.totalSpots} event spots)
             </p>
             <Button text="End event" type="dark" onClick={confirmEnd} />
         </div>

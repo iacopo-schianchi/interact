@@ -406,7 +406,8 @@ export const endEventAttendance = async (
     attended,
     missed,
     eventCount,
-    minutes
+    minutes,
+    currentYear
 ) => {
     try {
         await runTransaction(db, async (transaction) => {
@@ -414,7 +415,13 @@ export const endEventAttendance = async (
             transaction.update(eventRef, { ended: true });
 
             for (const attendee of attended) {
-                const statisticsRef = doc(db, 'statistics', 'users');
+                const statisticsRef = doc(
+                    db,
+                    'statistics',
+                    'users',
+                    'years',
+                    String(currentYear)
+                );
                 transaction.update(statisticsRef, {
                     [`${attendee}.events`]: increment(eventCount),
                     [`${attendee}.volunteerMinutes`]: increment(minutes),
@@ -422,7 +429,13 @@ export const endEventAttendance = async (
             }
 
             for (const missedUser of missed) {
-                const statisticsRef = doc(db, 'statistics', 'users');
+                const statisticsRef = doc(
+                    db,
+                    'statistics',
+                    'users',
+                    'years',
+                    String(currentYear)
+                );
                 transaction.update(statisticsRef, {
                     [`${missedUser}.events`]: increment(-1),
                 });

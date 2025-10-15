@@ -10,5 +10,6 @@ export default function EventsRouter() {
     if (!user || !user.role) return <p>Error: user not found</p>;
 
     if (user.role === 'member') return <MemberEvents />;
-    if (user.role === 'officer') return <OfficerEvents />;
+    if (user.role === 'officer' || user.role === 'sponsor')
+        return <OfficerEvents />;
 }
