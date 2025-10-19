@@ -41,6 +41,10 @@
     font-family: 'Inter', 'Figtree', Arial, Helvetica, sans-serif;
 }
 
+button {
+    color: var(--header-color);
+}
+
 body,
 html {
     overflow: auto;

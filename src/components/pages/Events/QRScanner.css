@@ -1,0 +1,108 @@
+.qr-scanner-page {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100dvw;
+    height: 100dvh;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.qr-scanner-page .footer,
+.qr-scanner-page .header {
+    display: flex;
+    padding: 20px;
+    gap: 20px;
+    z-index: 2;
+    background-color: rgb(from #171717 r g b / 80%);
+    backdrop-filter: var(--blur);
+}
+
+.qr-scanner-page .header {
+    align-items: center;
+}
+
+.qr-scanner-page .footer h3,
+.qr-scanner-page .header h3 {
+    color: white;
+    height: fit-content;
+}
+
+.qr-scanner-page .footer {
+    flex-direction: column;
+}
+
+.qr-scanner-page .footer p {
+    color: white;
+}
+
+.qr-scanner-page .header .back-button {
+    all: unset;
+    color: white;
+    cursor: pointer;
+}
+
+.qr-scanner-page select {
+    font-size: var(--h3-size);
+    background-color: transparent;
+    color: white;
+    border-radius: var(--medium-radius);
+}
+
+.qr-scanner-page select option {
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+}
+
+.qr-scanner-page option {
+    background-color: #171717;
+}
+
+.qr-scanner-page .footer select {
+    font-size: var(--large-text-size);
+    padding: 6px;
+}
+
+.qr-video-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100dvw;
+    height: 100dvh;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.qr-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background-color: black;
+}
+
+.qr-result {
+    background: #e0ffe0;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    word-break: break-all;
+    z-index: 1;
+}
+
+.qr-error {
+    color: red;
+    font-weight: bold;
+}
+
+.switch-camera-btn:hover {
+    background: #0056b3;
+}
+
+@media (max-width: 720px) {
+    .qr-scanner-page select {
+        font-size: 30px;
+    }
+}

@@ -7,6 +7,7 @@ import {
     subscribeToEventParticipation,
 } from '../requests/meetingListeners.js';
 import { getUserRole } from '../utils/helpers.js';
+import { getEventPreferences } from '../requests/meetingRequests.js';
 
 const MeetingContext = createContext();
 
@@ -15,6 +16,18 @@ export const MeetingProvider = ({ children }) => {
     const [meetings, setMeetings] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [fetchedPreferences, setFetchedPreferences] = useState(false);
+
+    async function refetchPreferences(meeting) {
+        const newEvents = await getEventPreferences(meeting.id, meeting.events);
+        newEvents;
+
+        setMeetings((prev) => {
+            if (prev.id != meeting.id) return prev;
+            return { ...prev, events: newEvents };
+        });
+        return { ...meeting, events: newEvents };
+    }
 
     useEffect(() => {
         if (!user?.role) return;
@@ -59,7 +72,9 @@ export const MeetingProvider = ({ children }) => {
                                 ] = subscribeToEventParticipation(
                                     meeting.id,
                                     event.id,
+                                    user.role,
                                     (update) => {
+                                        console.log(update.type);
                                         if (update.type == 'participants') {
                                             const participantsMap = update.data;
 
@@ -212,6 +227,26 @@ export const MeetingProvider = ({ children }) => {
         };
     }, [user?.role]);
 
+    useEffect(() => {
+        if (meetings?.[0]?.events?.[0]?.participants && !fetchedPreferences) {
+            (async () => {
+                const updatedMeetings = await Promise.all(
+                    meetings.map(async (meeting) => {
+                        const newEvents = await getEventPreferences(
+                            meeting.id,
+                            meeting.events
+                        );
+                        return { ...meeting, events: newEvents };
+                    })
+                );
+
+                setMeetings(updatedMeetings);
+                // TODO: update user meetings
+                setFetchedPreferences(true);
+            })();
+        }
+    }, [meetings]);
+
     return (
         <MeetingContext.Provider
             value={{
@@ -219,6 +254,7 @@ export const MeetingProvider = ({ children }) => {
                 setMeetings,
                 loading,
                 error,
+                refetchPreferences,
                 refetch: () => {},
             }}
         >

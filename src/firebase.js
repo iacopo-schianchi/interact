@@ -6,7 +6,7 @@ import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
     apiKey: 'AIzaSyBoXnOjd8Fqzsh4xd0uPLSC0urwoJYW3EY',
-    authDomain: 'interact-946ae.firebaseapp.com',
+    authDomain: 'handley-interact.web.app',
     projectId: 'interact-946ae',
     storageBucket: 'interact-946ae.firebasestorage.app',
     messagingSenderId: '227407001608',

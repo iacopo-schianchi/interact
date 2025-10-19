@@ -1,11 +1,19 @@
+.test {
+    position: fixed;
+    width: 100vw;
+    background-color: red;
+    bottom: 100vh;
+    height: 10px;
+}
+
 .login {
     display: flex;
     background-color: var(--accent-color);
-    height: 100vh;
+    height: 100dvh;
 }
 
 .login .logo {
-    width: 16.25;
+    width: 16.25vw;
     height: 16.25vw;
     margin-top: var(--page-padding);
 }
@@ -48,4 +56,32 @@
 
 .login .sponsor-form .error-text {
     color: #ff2c2c;
+}
+
+@media (max-width: 700px) {
+    .login {
+        flex-direction: column;
+        background-color: var(--bg-color);
+    }
+
+    .login .logo {
+        height: 40vw;
+        width: 40vw;
+        margin: 0;
+    }
+
+    .login .image-container {
+        display: flex;
+        align-items: center;
+        padding: 40px;
+        flex: 0;
+        margin: 10px;
+        border-radius: var(--large-radius);
+        background-color: var(--accent-color);
+    }
+
+    .login .signup-form {
+        padding: 40px 0;
+        border-radius: 0;
+    }
 }

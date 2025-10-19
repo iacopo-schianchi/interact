@@ -18,12 +18,24 @@ import AddEventModal from './modals/AddEventModal';
 import { assignEvents } from '../../../utils/helpers';
 import ConfirmationModal from '../../reusable/ConfirmationModal.jsx/ConfirmationModal';
 import AssignmentScreen from '../EventAssignment/AssignmentScreen';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRScanner from './QRScanner';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
     const { user, loading: loadingUser } = useUser();
     const [meetingAssignment, setMeetingAssignment] = useState(null);
+    const [scanning, setScanning] = useState(null); // contains scanning meeting info
+
+    useEffect(() => {
+        document.body.style.backgroundColor = scanning
+            ? 'black'
+            : 'var(--bg-color)';
+
+        return () => {
+            document.body.style.backgroundColor = 'var(--bg-color)';
+        };
+    }, [scanning]);
 
     if (loadingUser || loadingMeeting) return <p>Loading...</p>; // TODO: loading spinner
     if (error) return <p>Error: {error}</p>; // TODO: error modal
@@ -38,17 +50,29 @@ export default function OfficerEvents() {
             />
         );
 
+    if (scanning?.meeting && scanning?.lastMeeting) {
+        return (
+            <QRScanner
+                events={scanning.meeting.events}
+                prevEvents={scanning.lastMeeting?.events}
+                meetingId={scanning.meeting.id}
+                onClose={() => setScanning(null)}
+            />
+        );
+    }
+
     return (
         <div className="page officer-events">
             <h1>Meetings</h1>
             <p>Add events under the meetings you want them to be visible in</p>
             {meetings?.map(
                 (meeting, i) =>
-                    meeting?.events && (
+                    meeting.events && (
                         <Meeting
                             meeting={meeting}
                             lastMeeting={i === 0 ? null : meetings[i - 1]}
                             showAssignment={() => setMeetingAssignment(meeting)}
+                            setScanning={setScanning}
                             key={meeting.id}
                         />
                     )
@@ -58,7 +82,7 @@ export default function OfficerEvents() {
     );
 }
 
-function Meeting({ meeting, lastMeeting, showAssignment }) {
+function Meeting({ meeting, lastMeeting, showAssignment, setScanning }) {
     const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
     const { user } = useUser();
@@ -186,11 +210,26 @@ function Meeting({ meeting, lastMeeting, showAssignment }) {
                 <Button text="End meeting" type="dark" onClick={onEndMeeting} />
                 <p>Meeting in progress...</p>
             </div>
-            <Button
-                text="Hypothetical assignment"
-                customStyles={{ width: 'fit-content' }}
-                onClick={showAssignment}
-            />
+            <div
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                }}
+            >
+                <Button
+                    text="Hypothetical assignment"
+                    customStyles={{ width: 'fit-content' }}
+                    onClick={showAssignment}
+                />
+                <Button
+                    text="Scan QR code"
+                    bsIcon="qr-code-scan"
+                    customStyles={{ width: 'fit-content' }}
+                    onClick={() => setScanning({ meeting, lastMeeting })}
+                />
+            </div>
         </div>
     );
 
@@ -208,45 +247,41 @@ function Meeting({ meeting, lastMeeting, showAssignment }) {
                 {renderedButtons}
             </div>
             <div className="event-container">
-                {meeting.events.map(
-                    (event) =>
-                        event.participants && (
-                            <EventCard
-                                key={event.id}
-                                event={event}
-                                actions={
-                                    <>
-                                        {user.role === 'sponsor' ? (
-                                            <></>
-                                        ) : event.participants.find(
-                                              (p) =>
-                                                  p.id == auth.currentUser.uid
-                                          ) ? (
-                                            <Button
-                                                text="Don't attend"
-                                                bsIcon="dash-circle"
-                                                type="dark"
-                                                onClick={() => cancel(event)}
-                                            />
-                                        ) : (
-                                            <Button
-                                                text="Attend"
-                                                bsIcon="circle"
-                                                type="outline"
-                                                onClick={() => attend(event)}
-                                            />
-                                        )}
-                                        <Button
-                                            text="Edit"
-                                            bsIcon="pencil-square"
-                                            type="outline"
-                                            onClick={() => editEvent(event)}
-                                        />
-                                    </>
-                                }
-                            />
-                        )
-                )}
+                {meeting.events.map((event) => (
+                    <EventCard
+                        key={event.id}
+                        event={event}
+                        actions={
+                            <>
+                                {user.role === 'sponsor' ? (
+                                    <></>
+                                ) : event.participants?.find(
+                                      (p) => p.id == auth.currentUser.uid
+                                  ) ? (
+                                    <Button
+                                        text="Don't attend"
+                                        bsIcon="dash-circle"
+                                        type="dark"
+                                        onClick={() => cancel(event)}
+                                    />
+                                ) : (
+                                    <Button
+                                        text="Attend"
+                                        bsIcon="circle"
+                                        type="outline"
+                                        onClick={() => attend(event)}
+                                    />
+                                )}
+                                <Button
+                                    text="Edit"
+                                    bsIcon="pencil-square"
+                                    type="outline"
+                                    onClick={() => editEvent(event)}
+                                />
+                            </>
+                        }
+                    />
+                ))}
                 <Button
                     text="Add event"
                     bsIcon="plus"
@@ -254,8 +289,7 @@ function Meeting({ meeting, lastMeeting, showAssignment }) {
                     onClick={addEvent}
                     customStyles={{ width: 'fit-content' }}
                 />
-
-                <hr></hr>
+                <hr />
             </div>
         </div>
     );

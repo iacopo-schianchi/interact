@@ -3,8 +3,10 @@ import googleLogo from '../../../assets/google-logo.png';
 import Button from '../../reusable/Button/Button';
 import {
     getAdditionalUserInfo,
+    getRedirectResult,
     GoogleAuthProvider,
     signInWithPopup,
+    signInWithRedirect,
 } from 'firebase/auth';
 import { auth } from '../../../firebase';
 import { createStatistics } from '../../../requests/userRequests';
@@ -13,15 +15,23 @@ const provider = new GoogleAuthProvider();
 
 export default function MemberForm() {
     const handleLogin = async () => {
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
         try {
-            const result = await signInWithPopup(auth, provider);
+            if (isMobile) {
+                await signInWithRedirect(auth, provider);
+            } else {
+                const result = await signInWithPopup(auth, provider);
 
-            const additionalUserInfo = getAdditionalUserInfo(result);
-
-            if (additionalUserInfo?.isNewUser) {
-                const user = result.user;
-
-                await createStatistics(user.uid, user.displayName, user.email);
+                const additionalUserInfo = getAdditionalUserInfo(result);
+                if (additionalUserInfo?.isNewUser) {
+                    const user = result.user;
+                    await createStatistics(
+                        user.uid,
+                        user.displayName,
+                        user.email
+                    );
+                }
             }
         } catch (error) {
             console.error(error);
@@ -31,6 +41,7 @@ export default function MemberForm() {
 
     return (
         <div className="member-form">
+            <div className="test"></div>
             <Button
                 text="Continue with Google"
                 onClick={handleLogin}

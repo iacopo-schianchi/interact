@@ -86,9 +86,12 @@ export function subscribeToMeetingEvents(meetingId, onUpdate, onError) {
 export function subscribeToEventParticipation(
     meetingId,
     eventId,
+    role,
     onUpdate,
     onError
 ) {
+    const unsubscribers = [];
+
     const participantsDocRef = doc(
         db,
         'meetings',
@@ -98,17 +101,6 @@ export function subscribeToEventParticipation(
         'participationInfo',
         'participants'
     );
-    const preferencesDocRef = doc(
-        db,
-        'meetings',
-        meetingId,
-        'events',
-        eventId,
-        'participationInfo',
-        'preferences'
-    );
-
-    const unsubscribers = [];
 
     unsubscribers.push(
         onSnapshot(
@@ -123,18 +115,30 @@ export function subscribeToEventParticipation(
         )
     );
 
-    unsubscribers.push(
-        onSnapshot(
-            preferencesDocRef,
-            (snap) => {
-                onUpdate({
-                    type: 'preferences',
-                    data: snap.exists() ? snap.data() : {},
-                });
-            },
-            onError
-        )
-    );
+    if (role === 'officer' || role === 'sponsor') {
+        const preferencesDocRef = doc(
+            db,
+            'meetings',
+            meetingId,
+            'events',
+            eventId,
+            'participationInfo',
+            'preferences'
+        );
+
+        unsubscribers.push(
+            onSnapshot(
+                preferencesDocRef,
+                (snap) => {
+                    onUpdate({
+                        type: 'preferences',
+                        data: snap.exists() ? snap.data() : {},
+                    });
+                },
+                onError
+            )
+        );
+    }
 
     return () => unsubscribers.forEach((unsub) => unsub());
 }

@@ -300,6 +300,8 @@ export const assignToEvent = (preferences, totalSpots, meetingId) => {
  *  [eventId]: {participants: [uid1, uid2], backups: [uid3]}
  * }
  */
+
+// TODO: check if each user meets the evecnt requirement for each event. If not, move to backup
 export const assignEvents = (eventPreferencesInput, meetingId) => {
     const eventPreferences = normalizeRankings(eventPreferencesInput);
     const eventAssignment = {};
@@ -379,4 +381,21 @@ export const getHourString = (inputMins) => {
     const minutes = String(inputMins % 60).padStart(2, '0');
 
     return `${hours}h ${minutes}m`;
+};
+
+export const userPreferenceFromEvents = (events, uid) => {
+    const preferences = [];
+    const backups = [];
+
+    events.forEach((event) => {
+        if (event.preferences?.[uid]?.rank === -1)
+            backups.push({ ...event.preferences[uid], eventId: event.id });
+        else if (
+            event.preferences?.[uid]?.rank !== -1 &&
+            !isNaN(event.preferences?.[uid]?.rank)
+        )
+            preferences.push({ ...event.preferences[uid], eventId: event.id });
+    });
+
+    return { preferences, backups };
 };

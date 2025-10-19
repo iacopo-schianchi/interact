@@ -4,13 +4,18 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import Button from '../../../reusable/Button/Button';
 import { useModal } from '../../../../context/ModalContext';
 import './ReorderEventModal.css';
+import { meetsEventRequirements } from '../../../../utils/helpers';
+import { auth } from '../../../../firebase';
+import { useUser } from '../../../../context/UserContext';
 
 export default function ReorderEventModal({
     preferences,
     setPreferences,
     events,
+    prevEvents,
 }) {
     const { closeModal } = useModal();
+    const { user } = useUser();
     const [localPrefs, setLocalPrefs] = useState(
         preferences.filter((p) => p.rank != -1)
     );
@@ -174,17 +179,24 @@ export default function ReorderEventModal({
                                     {event ? event.name : backup.eventId}
                                 </h4>
                             </div>
-                            <div className="arrows">
-                                <button
-                                    onClick={() =>
-                                        moveToPreferences(backup.eventId)
-                                    }
-                                    style={{ all: 'unset' }}
-                                    title="Move to preferences"
-                                >
-                                    <i className="bi bi-chevron-up"></i>
-                                </button>
-                            </div>
+                            {meetsEventRequirements(
+                                event,
+                                user?.allUserStatistics?.[auth.currentUser.uid],
+                                prevEvents,
+                                auth.currentUser.uid
+                            ) && (
+                                <div className="arrows">
+                                    <button
+                                        onClick={() =>
+                                            moveToPreferences(backup.eventId)
+                                        }
+                                        style={{ all: 'unset' }}
+                                        title="Move to preferences"
+                                    >
+                                        <i className="bi bi-chevron-up"></i>
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     );
                 })

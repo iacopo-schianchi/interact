@@ -208,6 +208,7 @@ function OpenEvents({ events }) {
 function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
     const { preferences, setPreferences, updatePreferences, lastSave } =
         usePreferences();
+    const { refetchPreferences } = useMeeting();
     const { openModal } = useModal();
 
     useEffect(() => {
@@ -280,7 +281,11 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
             <Button
                 text="Hypothetical events"
                 customStyles={{ width: 'fit-content' }}
-                onClick={() => openModal(<AssignmentModal meeting={meeting} />)}
+                onClick={async () => {
+                    const updatedMeetings = await refetchPreferences(meeting);
+                    console.log(updatedMeetings);
+                    openModal(<AssignmentModal meeting={updatedMeetings} />);
+                }}
             />
             {!isEqual(preferences, lastSave) && (
                 <>
@@ -333,6 +338,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                                     <ReorderEventModal
                                         preferences={preferences}
                                         setPreferences={setPreferences}
+                                        prevEvents={lastMeeting?.events ?? []}
                                         events={events}
                                     />
                                 )

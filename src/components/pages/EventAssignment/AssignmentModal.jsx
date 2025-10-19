@@ -9,7 +9,7 @@ import './AssignmentModal.css';
 export default function AssignmentModal({ meeting }) {
     const eventPreferences = meeting.events.map((event) => ({
         eventId: event.id,
-        totalSpots: event.totalSpots - event.participants.length,
+        totalSpots: event?.totalSpots - event?.participants?.length,
         preferences: event.preferences,
     }));
     let assignedEvents = assignEvents(eventPreferences, meeting.id);

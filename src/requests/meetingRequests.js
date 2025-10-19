@@ -449,3 +449,30 @@ export const endEventAttendance = async (
         return { success: false, message: msg };
     }
 };
+
+/**
+ * Fetches event preferences and returns the edited events array
+ */
+export const getEventPreferences = async (meetingId, events) => {
+    try {
+        const eventPromises = events.map(async (event) => {
+            const prefRef = doc(
+                db,
+                `meetings/${meetingId}/events/${event.id}/participationInfo/preferences`
+            );
+
+            const prefSnap = await getDoc(prefRef);
+
+            return {
+                ...event,
+                preferences: prefSnap.exists() ? prefSnap.data() : null,
+            };
+        });
+
+        return Promise.all(eventPromises);
+    } catch (error) {
+        const msg = `Error fetching event preferences: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
+    }
+};
