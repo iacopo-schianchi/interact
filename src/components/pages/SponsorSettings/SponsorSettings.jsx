@@ -9,7 +9,14 @@ import {
     updateOfficerRoles,
     updateOfficers,
 } from '../../../requests/userRequests';
+import {
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    updateEmail,
+    updatePassword,
+} from 'firebase/auth';
 import { useToast } from '../../../context/ToastContext';
+import Input from '../../reusable/Input/Input';
 
 export default function SponsorSettings() {
     const { user } = useUser();
@@ -19,6 +26,12 @@ export default function SponsorSettings() {
     const [roles, setRoles] = useState({
         president: null,
         vicePresident: null,
+    });
+    const [newProfileInfo, setNewProfileInfo] = useState({
+        newEmail: '',
+        newPassword: '',
+        confirmPassword: '',
+        oldPassword: '',
     });
 
     const officerOptions = user?.allUserStatistics
@@ -74,6 +87,26 @@ export default function SponsorSettings() {
         }
     }, [roles]);
 
+    function hasUpdatedProfile() {
+        const { newEmail, newPassword, confirmPassword, oldPassword } =
+            newProfileInfo;
+        const currentEmail = auth?.currentUser?.email;
+
+        const wantsToUpdateEmail = newEmail && newEmail !== currentEmail;
+        const wantsToUpdatePassword =
+            oldPassword || newPassword || confirmPassword;
+        const passwordsMatch = newPassword === confirmPassword;
+
+        const updated = wantsToUpdateEmail || wantsToUpdatePassword;
+
+        return {
+            updated,
+            wantsToUpdateEmail,
+            wantsToUpdatePassword,
+            passwordsMatch,
+        };
+    }
+
     async function onUpdateOfficers() {
         const { success, message } = await updateOfficers(officers);
         if (!success) {
@@ -86,6 +119,112 @@ export default function SponsorSettings() {
             return;
         }
         setLastOfficers(officers);
+    }
+
+    async function onUpdateProfile() {
+        const { newEmail, newPassword, confirmPassword, oldPassword } =
+            newProfileInfo;
+        const {
+            updated,
+            wantsToUpdateEmail,
+            wantsToUpdatePassword,
+            passwordsMatch,
+        } = hasUpdatedProfile();
+        const user = auth.currentUser;
+        const result = { emailUpdated: false, passwordUpdated: false };
+
+        if (!updated) {
+            pushToast({
+                title: 'No changes detected',
+                body: 'There are no updates to save.',
+                bsIcon: 'info-circle',
+                cancelMs: 3000,
+            });
+            return result;
+        }
+
+        try {
+            if (oldPassword) {
+                const credential = EmailAuthProvider.credential(
+                    user.email,
+                    oldPassword
+                );
+                await reauthenticateWithCredential(user, credential);
+                await user.reload();
+            } else if (wantsToUpdateEmail || wantsToUpdatePassword) {
+                pushToast({
+                    title: 'Reauthentication required',
+                    body: 'Please enter your current password to update your email or password.',
+                    bsIcon: 'exclamation-triangle-fill',
+                    cancelMs: 5000,
+                });
+                return result;
+            }
+
+            if (wantsToUpdateEmail) {
+                try {
+                    await updateEmail(auth.currentUser, newEmail);
+                    result.emailUpdated = true;
+                } catch (error) {
+                    if (error.code === 'auth/requires-recent-login') {
+                        pushToast({
+                            title: 'Reauthentication required',
+                            body: 'Please sign out and sign in again before updating your email.',
+                            bsIcon: 'exclamation-triangle-fill',
+                            cancelMs: 5000,
+                        });
+                        return result;
+                    }
+                    throw error;
+                }
+            }
+
+            if (wantsToUpdatePassword && passwordsMatch && newPassword) {
+                await updatePassword(auth.currentUser, newPassword);
+                result.passwordUpdated = true;
+            }
+
+            if (result.emailUpdated || result.passwordUpdated) {
+                const updatedFields = [];
+                if (result.emailUpdated) updatedFields.push('email');
+                if (result.passwordUpdated) updatedFields.push('password');
+
+                pushToast({
+                    title: 'Profile updated successfully',
+                    body: `Updated ${updatedFields.join(
+                        ' and '
+                    )} successfully.`,
+                    bsIcon: 'check-circle-fill',
+                    cancelMs: 4000,
+                });
+
+                setNewProfileInfo({
+                    newEmail: '',
+                    newPassword: '',
+                    confirmPassword: '',
+                    oldPassword: '',
+                });
+            }
+        } catch (error) {
+            console.error('Error updating profile:', error);
+
+            const toText = {
+                'auth/wrong-password': 'Incorrect password',
+            };
+
+            console.log(error.code);
+
+            pushToast({
+                title: 'Update failed',
+                body:
+                    toText[error.code] ||
+                    'An error occurred while updating your profile.',
+                bsIcon: 'exclamation-circle-fill',
+                cancelMs: 5000,
+            });
+        }
+
+        return result;
     }
 
     function removeOfficer(uid) {
@@ -186,8 +325,86 @@ export default function SponsorSettings() {
                     ))}
                 </select>
             </div>
-            {/* TODO: style (vice) president selectors */}
             <h1 style={{ marginBottom: 20, marginTop: 40 }}>Sponsor login</h1>
+            <div className="profile-update-container">
+                <Input
+                    label="Email"
+                    placeholder={auth?.currentUser?.email ?? 'Enter email'}
+                    bsIcon="envelope"
+                    value={newProfileInfo.newEmail}
+                    onChange={(e) =>
+                        setNewProfileInfo((prev) => ({
+                            ...prev,
+                            newEmail: e.target.value,
+                        }))
+                    }
+                />
+                <Input
+                    label="Change password"
+                    placeholder="Current password"
+                    bsIcon="lock"
+                    value={newProfileInfo.oldPassword}
+                    onChange={(e) =>
+                        setNewProfileInfo((prev) => ({
+                            ...prev,
+                            oldPassword: e.target.value,
+                        }))
+                    }
+                />
+                <Input
+                    placeholder="New password"
+                    bsIcon="lock"
+                    value={newProfileInfo.newPassword}
+                    onChange={(e) =>
+                        setNewProfileInfo((prev) => ({
+                            ...prev,
+                            newPassword: e.target.value,
+                        }))
+                    }
+                />
+                <Input
+                    placeholder="Confirm password"
+                    bsIcon="lock"
+                    value={newProfileInfo.confirmPassword}
+                    onChange={(e) =>
+                        setNewProfileInfo((prev) => ({
+                            ...prev,
+                            confirmPassword: e.target.value,
+                        }))
+                    }
+                />
+                {(() => {
+                    const {
+                        updated,
+                        wantsToUpdateEmail,
+                        wantsToUpdatePassword,
+                        passwordsMatch,
+                    } = hasUpdatedProfile();
+
+                    if (!updated) return null;
+
+                    if (wantsToUpdatePassword && !passwordsMatch) {
+                        return (
+                            <p style={{ color: '#ff2c2c', marginTop: 8 }}>
+                                Passwords do not match
+                            </p>
+                        );
+                    }
+
+                    return (
+                        <Button
+                            text="Save"
+                            bsIcon="floppy"
+                            type="dark"
+                            customStyles={{
+                                marginTop: 10,
+                                width: 'fit-content',
+                            }}
+                            onClick={onUpdateProfile}
+                        />
+                    );
+                })()}
+            </div>
         </div>
     );
 }

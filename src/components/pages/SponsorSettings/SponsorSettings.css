@@ -39,3 +39,9 @@
     margin: 5px;
     align-items: center;
 }
+
+.sponsor-settings .profile-update-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
