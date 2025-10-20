@@ -61,6 +61,13 @@ export default function OfficerEvents() {
         );
     }
 
+    let lastEndedMeeting = null;
+    for (const meeting of meetings) {
+        if (meeting.ended && meeting.date > (lastEndedMeeting?.date ?? 0)) {
+            lastEndedMeeting = meeting;
+        }
+    }
+
     return (
         <div className="page officer-events">
             <h1>Meetings</h1>
@@ -73,6 +80,7 @@ export default function OfficerEvents() {
                             lastMeeting={i === 0 ? null : meetings[i - 1]}
                             showAssignment={() => setMeetingAssignment(meeting)}
                             setScanning={setScanning}
+                            isLastEnded={lastEndedMeeting.id == meeting.id}
                             key={meeting.id}
                         />
                     )
@@ -82,7 +90,13 @@ export default function OfficerEvents() {
     );
 }
 
-function Meeting({ meeting, lastMeeting, showAssignment, setScanning }) {
+function Meeting({
+    meeting,
+    lastMeeting,
+    showAssignment,
+    setScanning,
+    isLastEnded,
+}) {
     const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
     const { user } = useUser();
@@ -253,7 +267,8 @@ function Meeting({ meeting, lastMeeting, showAssignment, setScanning }) {
                         event={event}
                         actions={
                             <>
-                                {user.role === 'sponsor' ? (
+                                {user.role === 'sponsor' ||
+                                (meeting.ended && !isLastEnded) ? (
                                     <></>
                                 ) : event.participants?.find(
                                       (p) => p.id == auth.currentUser.uid
@@ -272,12 +287,18 @@ function Meeting({ meeting, lastMeeting, showAssignment, setScanning }) {
                                         onClick={() => attend(event)}
                                     />
                                 )}
-                                <Button
-                                    text="Edit"
-                                    bsIcon="pencil-square"
-                                    type="outline"
-                                    onClick={() => editEvent(event)}
-                                />
+                                {user.role === 'sponsor' ||
+                                !meeting.ended ||
+                                isLastEnded ? (
+                                    <Button
+                                        text="Edit"
+                                        bsIcon="pencil-square"
+                                        type="outline"
+                                        onClick={() => editEvent(event)}
+                                    />
+                                ) : (
+                                    <></>
+                                )}
                             </>
                         }
                     />

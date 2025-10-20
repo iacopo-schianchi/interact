@@ -12,9 +12,8 @@ export default function Attendance() {
 
     let currentMeeting = null;
     for (const meeting of meetings) {
-        if (meeting.ended) {
+        if (meeting.ended && meeting.date > (currentMeeting?.date ?? 0)) {
             currentMeeting = meeting;
-            break;
         }
     }
 
@@ -29,6 +28,8 @@ export default function Attendance() {
             e?.participants?.find((p) => p.id === auth.currentUser.uid)
         );
     }
+
+    console.log(currentMeeting);
 
     return (
         <div className="attendance page">
