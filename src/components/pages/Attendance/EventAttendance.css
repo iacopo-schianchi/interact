@@ -1,7 +1,3 @@
-.event-attendance {
-    padding: var(--page-padding);
-}
-
 .event-attendance .header {
     display: flex;
     align-items: center;

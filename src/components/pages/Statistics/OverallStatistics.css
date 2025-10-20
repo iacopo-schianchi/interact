@@ -5,10 +5,12 @@
 .overall-statistics .overall-container {
     display: flex;
     gap: 10px;
+    flex-wrap: wrap;
 }
 
 .overall-statistics .overall-container > .h-card {
     width: 250px;
+    min-width: 195px;
 }
 
 .overall-statistics .member-stats {
@@ -18,4 +20,17 @@
 .member-stats .autocomplete {
     margin-bottom: 20px;
     max-width: 400px;
+}
+
+@media (max-width: 613px) {
+    .overall-statistics .overall-container {
+        display: flex;
+        gap: 10px;
+        flex-direction: column;
+    }
+
+    .overall-statistics .overall-container > .h-card {
+        width: auto;
+        min-width: none;
+    }
 }

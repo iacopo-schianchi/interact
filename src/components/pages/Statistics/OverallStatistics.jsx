@@ -10,7 +10,6 @@ import './OverallStatistics.css';
 import { useState } from 'react';
 import { auth } from '../../../firebase';
 import Leaderboard from './Leaderboard';
-import MemberStatistics from './MemberStatistics';
 import MemberYearStats from './MemberYearStats';
 
 export default function OverallStatistics() {

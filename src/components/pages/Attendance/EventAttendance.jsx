@@ -65,7 +65,16 @@ export default function EventAttendance() {
             ...userAttendance,
             ...cancelledUsers,
         })
-            .filter(([_uid, attended]) => attended === false)
+            .filter(
+                ([uid, attended]) =>
+                    attended === false &&
+                    getDateDifference(
+                        event.startDate,
+                        event.cancelled
+                            ?.find((u) => u.id === uid)
+                            ?.cancelledDate.toDate()
+                    ).hours <= 48
+            )
             .map(([uid]) => uid);
 
         const eventMinutes = Math.round(
@@ -98,8 +107,22 @@ export default function EventAttendance() {
         );
     }
 
+    function getDateDifference(date1, date2) {
+        const diffMs = Math.abs(date2 - date1);
+
+        const totalMinutes = Math.floor(diffMs / 1000 / 60);
+
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        return {
+            hours,
+            minutes,
+            formatted: `${String(hours)}h ${String(minutes).padStart(2, '0')}m`,
+        };
+    }
+
     return (
-        <div className="event-attendance">
+        <div className="event-attendance page">
             <div className="header">
                 <button className="back-button" onClick={() => navigate('/1')}>
                     <i
@@ -133,8 +156,9 @@ export default function EventAttendance() {
                 <>
                     <h4 style={{ marginTop: 10 }}>Cancelled</h4>
                     <p>
-                        These members cancelled and were not replaced. They will
-                        probably not show up.
+                        These members cancelled and were not replaced, so they
+                        will probably not show up. Anyone who cancelled 48+
+                        hours ago will get a negative event.
                     </p>
                     <div className="attendance-list">
                         {Object.entries(cancelledUsers).map(
@@ -154,7 +178,16 @@ export default function EventAttendance() {
                                                 }))
                                             }
                                         />
-                                        {getUser(uid)?.name}
+                                        {getUser(uid)?.name} | Cancelled{' '}
+                                        {
+                                            getDateDifference(
+                                                event.startDate,
+                                                event.cancelled
+                                                    ?.find((u) => u.id === uid)
+                                                    ?.cancelledDate.toDate()
+                                            ).formatted
+                                        }{' '}
+                                        before
                                     </label>
                                     {i !=
                                         Object.keys(cancelledUsers).length -
