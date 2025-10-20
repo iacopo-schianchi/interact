@@ -8,7 +8,7 @@ export default function CancelModal({ event, onConfirm }) {
     const diffHours = (startDateObj - now) / (1000 * 60 * 60);
     const within48Hours = diffHours < 48;
     const started = diffHours < 0;
-    const finished = new Date(event.endDate) < now;
+    const finished = event.ended;
 
     if (started)
         return (

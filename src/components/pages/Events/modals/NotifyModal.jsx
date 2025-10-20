@@ -12,7 +12,9 @@ export default function NotifyModal({ event, meetingId }) {
     const { meetings } = useMeeting();
     const { user } = useUser();
 
-    const currentMeeting = meetings[meetings.length - 1];
+    const currentMeeting =
+        meetings.find((m) => m.id === meetingId) ??
+        meetings[meetings.length - 1];
 
     function getUserEmail(uid) {
         return user?.allUserStatistics?.[uid].email;

@@ -138,7 +138,7 @@ export const cancelEvent = async (meetingId, eventId, userId) => {
                 backup: false,
                 email: auth.currentUser.email,
                 name: auth.currentUser.displayName,
-                cancelledDate: Date.now(),
+                cancelledDate: Timestamp.now(),
             },
         });
 
