@@ -5,6 +5,7 @@ import {
     getDoc,
     setDoc,
     updateDoc,
+    writeBatch,
 } from 'firebase/firestore';
 import { getClubYear } from '../utils/helpers';
 
@@ -308,6 +309,26 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
         return { success: true, data: usersData };
     } catch (error) {
         const msg = `Error fetching statistics for sponsor: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+}
+
+export async function updateOfficers(officers) {
+    try {
+        const payload = Object.fromEntries(
+            officers.map((officer) => [officer, true])
+        );
+
+        const settingsRef = doc(db, 'roles', 'ids');
+        await updateDoc(settingsRef, { officers: payload });
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error updating officers: ${error}`;
         console.error(msg);
         return {
             success: false,

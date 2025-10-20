@@ -11,6 +11,7 @@ import Attendance from '../pages/Attendance/Attendance';
 import EventAttendance from '../pages/Attendance/EventAttendance';
 import MemberStatistics from '../pages/Statistics/MemberStatistics';
 import OfficerStatistics from '../pages/Statistics/OfficerStatistics';
+import SponsorSettings from '../pages/SponsorSettings/SponsorSettings';
 
 export default function AuthenticatedRouter() {
     const { user } = useUser();
@@ -52,6 +53,10 @@ export default function AuthenticatedRouter() {
             {
                 title: 'Statistics',
                 component: <OfficerStatistics />,
+            },
+            {
+                title: 'Settings',
+                component: <SponsorSettings />,
             },
         ],
     };
