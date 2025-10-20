@@ -1,0 +1,104 @@
+import { useModal } from '../../../../context/ModalContext';
+import { useToast } from '../../../../context/ToastContext';
+import { useUser } from '../../../../context/UserContext';
+import { getUserRole } from '../../../../utils/helpers';
+import Button from '../../../reusable/Button/Button';
+import Modal from '../../../reusable/Modal/Modal';
+
+export default function EndMeetingModal({ assignment, onSend, events }) {
+    const { closeModal } = useModal();
+    const { user } = useUser();
+    const { pushToast } = useToast();
+    let message = 'The event assignment has been finalized:';
+
+    Object.entries(assignment).forEach(
+        ([eventId, { participants, backups }]) => {
+            const event = events.find((e) => e.id === eventId);
+            const eventName =
+                `${event?.name}${
+                    event?.totalSpots
+                        ? ` (${event.totalSpots} total spots)`
+                        : ''
+                }` ?? 'Unknown event name';
+
+            const officers = event.participants.map((p) => p.id);
+
+            const participantsNames = [...officers, ...participants].map(
+                (p) =>
+                    `${user?.allUserStatistics?.[p]?.name}${
+                        getUserRole(user?.roles, p)?.role === 'officer'
+                            ? ' (OIC)'
+                            : ''
+                    }`
+            );
+            const backupsNames = backups.map(
+                (b) => user?.allUserStatistics?.[b]?.name
+            );
+
+            message += `\n\n${eventName}\nParticipants: ${
+                participantsNames.length > 0
+                    ? participantsNames.join(', ')
+                    : 'None'
+            }\nBackups: ${
+                backupsNames.length > 0 ? backupsNames.join(', ') : 'None'
+            }`;
+        }
+    );
+
+    async function sendEmail() {
+        const memberEmails = Object.values(user?.allUserStatistics).map(
+            (stats) => stats.email
+        );
+
+        const recipients = encodeURIComponent([...memberEmails].join(';'));
+        const subject = 'Events finalized';
+
+        const mailtoLink = `https://mail.google.com/mail/u/0/?fs=1&tf=cm&to=${recipients}&su=${encodeURIComponent(
+            subject
+        )}&body=${encodeURIComponent(message)}`;
+
+        window.open(mailtoLink, '_blank');
+
+        closeModal();
+    }
+
+    async function handleSend() {
+        sendEmail();
+        onSend();
+    }
+
+    async function copyMessage() {
+        await navigator.clipboard.writeText(message);
+        pushToast({
+            title: 'Message saved',
+            body: 'You can now paste the message anywhere',
+            cancelMs: 2000,
+        });
+    }
+
+    const buttons = (
+        <>
+            <Button
+                text="Send"
+                type="accent"
+                bsIcon="send"
+                onClick={handleSend}
+            />
+            <Button
+                text="Copy"
+                type="outline"
+                bsIcon="clipboard"
+                onClick={copyMessage}
+            />
+        </>
+    );
+
+    return (
+        <Modal title="End meeting" actions={buttons}>
+            <p>
+                A message has been prepared to be sent. Press "send" to go to
+                the email draft and "copy" to copy the email text.
+            </p>
+        </Modal>
+    );
+}

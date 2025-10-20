@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import HCard from '../../reusable/Card/HCard';
 import './EventCard.css';
+import { useUser } from '../../../context/UserContext';
 
 /**
  * Displays event card and its functions
@@ -9,6 +10,7 @@ import './EventCard.css';
  * @param {JSX.Element} actions - action components depending on role and scenario
  */
 export default function EventCard({ event, actions }) {
+    const { user } = useUser();
     const [moreInfo, setMoreInfo] = useState(false);
 
     const startDateObj = new Date(event.startDate);
@@ -37,7 +39,7 @@ export default function EventCard({ event, actions }) {
 
     const officerString = event?.participants
         ?.filter((participant) => participant.officer)
-        .map((officer) => officer.name)
+        .map((officer) => user?.allUserStatistics?.[officer.id]?.name)
         .join(', ');
 
     return (

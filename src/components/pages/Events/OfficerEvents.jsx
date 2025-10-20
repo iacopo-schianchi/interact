@@ -20,6 +20,7 @@ import ConfirmationModal from '../../reusable/ConfirmationModal.jsx/Confirmation
 import AssignmentScreen from '../EventAssignment/AssignmentScreen';
 import { useEffect, useState } from 'react';
 import QRScanner from './QRScanner';
+import EndMeetingModal from './modals/EndMeetingModal';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -181,15 +182,7 @@ function Meeting({
         );
     }
 
-    async function onEndMeeting() {
-        const eventPreferences = meeting.events.map((event) => ({
-            eventId: event.id,
-            totalSpots: event.totalSpots - event.participants.length,
-            preferences: event.preferences,
-        }));
-
-        const eventAssignments = assignEvents(eventPreferences, meeting.id);
-
+    async function confirmEndMeeting(eventAssignments) {
         const { success, message, code } = await endMeeting(
             meeting.id,
             eventAssignments
@@ -199,6 +192,25 @@ function Meeting({
             console.error(message);
             return;
         }
+    }
+
+    async function onEndMeeting() {
+        const eventPreferences = meeting.events.map((event) => ({
+            eventId: event.id,
+            totalSpots: event.totalSpots - event.participants.length,
+            preferences: event.preferences,
+        }));
+
+        const eventAssignments = assignEvents(eventPreferences, meeting.id);
+
+        openModal(
+            <EndMeetingModal
+                assignment={eventAssignments}
+                onSend={() => confirmEndMeeting(eventAssignments)}
+                events={meeting.events}
+            />
+        );
+        // TODO: show modal to send message. On click, go to send message and end meeting
     }
 
     const notInProgressButtons = (
