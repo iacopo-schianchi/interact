@@ -8,6 +8,7 @@ import { isEqual } from 'lodash';
 import {
     updateOfficerRoles,
     updateOfficers,
+    updateStatsConfig,
 } from '../../../requests/userRequests';
 import {
     EmailAuthProvider,
@@ -19,7 +20,7 @@ import { useToast } from '../../../context/ToastContext';
 import Input from '../../reusable/Input/Input';
 
 export default function SponsorSettings() {
-    const { user } = useUser();
+    const { user, setUser } = useUser();
     const { pushToast } = useToast();
     const [officers, setOfficers] = useState();
     const [lastOfficers, setLastOfficers] = useState();
@@ -32,6 +33,10 @@ export default function SponsorSettings() {
         newPassword: '',
         confirmPassword: '',
         oldPassword: '',
+    });
+    const [selectedDate, setSelectedDate] = useState({
+        month: 1,
+        date: 1,
     });
 
     const officerOptions = user?.allUserStatistics
@@ -68,7 +73,14 @@ export default function SponsorSettings() {
                 vicePresident: user.roles.vicePresident,
             });
         }
-    }, [user?.roles]);
+
+        if (user?.statsConfig) {
+            setSelectedDate({
+                month: user.statsConfig.startMonth,
+                date: user.statsConfig.startDate,
+            });
+        }
+    }, [user]);
 
     useEffect(() => {
         async function updateRole() {
@@ -212,8 +224,6 @@ export default function SponsorSettings() {
                 'auth/wrong-password': 'Incorrect password',
             };
 
-            console.log(error.code);
-
             pushToast({
                 title: 'Update failed',
                 body:
@@ -225,6 +235,38 @@ export default function SponsorSettings() {
         }
 
         return result;
+    }
+
+    async function onUpdateStatsConfig() {
+        const { success, message } = await updateStatsConfig(
+            selectedDate.month,
+            selectedDate.date
+        );
+
+        if (!success) {
+            pushToast({
+                title: 'Error updating dates',
+                body: message,
+                bsIcon: 'exclamation-circle-fill',
+                cancelMs: 4000,
+            });
+
+            return;
+        }
+
+        pushToast({
+            title: 'Success',
+            body: 'Updated end date successfully',
+            bsIcon: 'check-circle-fill',
+            cancelMs: 4000,
+        });
+        setUser((prev) => ({
+            ...prev,
+            statsConfig: {
+                startMonth: selectedDate.month,
+                startDate: selectedDate.date,
+            },
+        }));
     }
 
     function removeOfficer(uid) {
@@ -331,6 +373,7 @@ export default function SponsorSettings() {
                     label="Email"
                     placeholder={auth?.currentUser?.email ?? 'Enter email'}
                     bsIcon="envelope"
+                    type="email"
                     value={newProfileInfo.newEmail}
                     onChange={(e) =>
                         setNewProfileInfo((prev) => ({
@@ -343,6 +386,7 @@ export default function SponsorSettings() {
                     label="Change password"
                     placeholder="Current password"
                     bsIcon="lock"
+                    type="password"
                     value={newProfileInfo.oldPassword}
                     onChange={(e) =>
                         setNewProfileInfo((prev) => ({
@@ -354,6 +398,7 @@ export default function SponsorSettings() {
                 <Input
                     placeholder="New password"
                     bsIcon="lock"
+                    type="password"
                     value={newProfileInfo.newPassword}
                     onChange={(e) =>
                         setNewProfileInfo((prev) => ({
@@ -365,6 +410,7 @@ export default function SponsorSettings() {
                 <Input
                     placeholder="Confirm password"
                     bsIcon="lock"
+                    type="password"
                     value={newProfileInfo.confirmPassword}
                     onChange={(e) =>
                         setNewProfileInfo((prev) => ({
@@ -405,6 +451,60 @@ export default function SponsorSettings() {
                     );
                 })()}
             </div>
+            <h1 style={{ marginBottom: 20, marginTop: 40 }}>Year end date</h1>
+            <p>
+                After this date, the events will start being counted for the
+                next year
+            </p>
+            <div className="date-container">
+                <select
+                    value={selectedDate.month}
+                    onChange={(e) =>
+                        setSelectedDate((prev) => ({
+                            ...prev,
+                            month: Number(e.target.value),
+                        }))
+                    }
+                >
+                    {[
+                        'January',
+                        'February',
+                        'March',
+                        'April',
+                        'May',
+                        'June',
+                        'July',
+                        'August',
+                        'September',
+                        'October',
+                        'November',
+                        'December',
+                    ].map((month, i) => (
+                        <option value={i + 1}>{month}</option>
+                    ))}
+                </select>
+                <Input
+                    placeholder="Day"
+                    value={selectedDate.date}
+                    onChange={(e) =>
+                        setSelectedDate((prev) => ({
+                            ...prev,
+                            date: Number(e.target.value),
+                        }))
+                    }
+                    style={{ width: 90 }}
+                    type="number"
+                />
+            </div>
+            {(selectedDate.month != user?.statsConfig?.startMonth ||
+                selectedDate.date != user?.statsConfig?.startDate) && (
+                <Button
+                    text="Save"
+                    bsIcon="floppy"
+                    type="dark"
+                    onClick={onUpdateStatsConfig}
+                />
+            )}
         </div>
     );
 }

@@ -112,6 +112,27 @@ export const getStatisticsConfig = async () => {
     }
 };
 
+export const updateStatsConfig = async (startMonth, startDate) => {
+    try {
+        const configRef = doc(db, 'statistics', 'config');
+
+        const payload = {};
+        if (!isNaN(startMonth)) payload.startMonth = startMonth;
+        if (!isNaN(startDate)) payload.startDate = startDate;
+
+        await updateDoc(configRef, payload);
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error updating statistics config: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+};
+
 /**
  * Creates stats item for user
  */

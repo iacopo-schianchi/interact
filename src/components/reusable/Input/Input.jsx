@@ -11,9 +11,10 @@ export default function Input({
     bsIcon,
     multiline = false,
     type = 'text',
+    style = {},
 }) {
     return (
-        <div className="input-container">
+        <div className="input-container" style={style}>
             {label && <p>{label}</p>}
             {multiline ? (
                 <textarea
@@ -23,7 +24,7 @@ export default function Input({
                     className="input"
                 />
             ) : bsIcon ? (
-                <div className="icon-input-container">
+                <div className="icon-input-container" style={style}>
                     <i
                         className={`bi bi-${bsIcon}`}
                         style={{ display: 'flex', alignItems: 'center' }}
@@ -38,6 +39,7 @@ export default function Input({
                 </div>
             ) : (
                 <input
+                    style={style}
                     value={value}
                     type={type}
                     placeholder={placeholder}

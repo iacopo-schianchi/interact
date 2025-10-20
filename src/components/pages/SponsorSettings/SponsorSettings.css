@@ -45,3 +45,10 @@
     flex-direction: column;
     gap: 10px;
 }
+
+.sponsor-settings .date-container {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 8px;
+}
