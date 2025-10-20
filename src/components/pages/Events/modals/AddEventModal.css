@@ -42,6 +42,7 @@
     user-select: none;
     display: flex;
     gap: 6px;
+    align-items: center;
 }
 
 .add-meeting-container .requirements-container .input-container {
@@ -58,4 +59,24 @@
     cursor: pointer;
     border-color: var(--border-color);
     border-radius: var(--small-radius);
+}
+
+.add-meeting-container .input-container .time-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 550px) {
+    .add-meeting-container .input-row {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .add-meeting-container .input-container .time-container {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+    }
 }

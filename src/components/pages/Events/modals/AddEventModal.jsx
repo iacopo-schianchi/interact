@@ -251,13 +251,7 @@ export default function AddEventModal({
                 </div>
                 <div className="input-container">
                     <p>Time</p>
-                    <div
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 12,
-                        }}
-                    >
+                    <div className="time-container">
                         <TimeSelector
                             time={eventData.startDate}
                             setTime={(newTime) =>
