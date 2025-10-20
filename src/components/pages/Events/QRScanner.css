@@ -51,12 +51,6 @@
     border-radius: var(--medium-radius);
 }
 
-.qr-scanner-page select option {
-    padding: 0;
-    margin: 0;
-    overflow: visible;
-}
-
 .qr-scanner-page option {
     background-color: #171717;
 }

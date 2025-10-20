@@ -304,8 +304,6 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
             usersData[uid] = { ...usersData[uid], ...stats };
         });
 
-        console.log(usersData);
-
         return { success: true, data: usersData };
     } catch (error) {
         const msg = `Error fetching statistics for sponsor: ${error}`;
@@ -329,6 +327,26 @@ export async function updateOfficers(officers) {
         return { success: true };
     } catch (error) {
         const msg = `Error updating officers: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+}
+
+/**
+ * Updates the president/vice president roles
+ */
+export async function updateOfficerRoles(roles) {
+    try {
+        const ref = doc(db, 'roles', 'ids');
+
+        await updateDoc(ref, roles);
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error updating ${roleName}: ${error}`;
         console.error(msg);
         return {
             success: false,

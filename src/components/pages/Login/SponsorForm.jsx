@@ -33,7 +33,6 @@ export default function SponsorForm() {
             await signInWithEmailAndPassword(auth, email, password);
         } catch (err) {
             setError(errorText[err.code] ?? 'An error occurred');
-            console.log(err.code);
         }
     }
 

@@ -101,6 +101,14 @@ p.small {
     padding: var(--page-padding);
 }
 
+select {
+    font-size: var(--medium-text-size);
+    background-color: transparent;
+    color: var(--body-text-color);
+    border-radius: var(--medium-radius);
+    padding: 5px;
+}
+
 /*
 Mobile styles
 */

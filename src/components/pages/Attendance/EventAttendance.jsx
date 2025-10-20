@@ -98,8 +98,6 @@ export default function EventAttendance() {
         );
     }
 
-    console.log(userAttendance, cancelledUsers);
-
     return (
         <div className="event-attendance">
             <div className="header">

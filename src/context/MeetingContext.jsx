@@ -74,7 +74,6 @@ export const MeetingProvider = ({ children }) => {
                                     event.id,
                                     user.role,
                                     (update) => {
-                                        console.log(update.type);
                                         if (update.type == 'participants') {
                                             const participantsMap = update.data;
 

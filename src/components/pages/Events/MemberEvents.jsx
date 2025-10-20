@@ -283,7 +283,6 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                 customStyles={{ width: 'fit-content' }}
                 onClick={async () => {
                     const updatedMeetings = await refetchPreferences(meeting);
-                    console.log(updatedMeetings);
                     openModal(<AssignmentModal meeting={updatedMeetings} />);
                 }}
             />

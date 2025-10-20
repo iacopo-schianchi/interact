@@ -1,10 +1,10 @@
-.officer-container {
+.sponsor-settings .officer-container {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
 }
 
-.officer-card {
+.sponsor-settings .officer-card {
     padding: 5px 5px 5px 10px;
     display: flex;
     justify-content: space-between;
@@ -17,7 +17,7 @@
     width: fit-content;
 }
 
-.officer-card button {
+.sponsor-settings .officer-card button {
     background: none;
     border: none;
     font-size: 1.2rem;
@@ -28,7 +28,14 @@
     border-radius: var(--small-radius);
 }
 
-.officer-card button:hover {
+.sponsor-settings .officer-card button:hover {
     color: var(--accent-color);
     background: #f5f5f5;
+}
+
+.sponsor-settings .role-container {
+    display: flex;
+    gap: 5px;
+    margin: 5px;
+    align-items: center;
 }

@@ -4,9 +4,11 @@ import './SponsorSettings.css';
 import Button from '../../reusable/Button/Button';
 import Autocomplete from '../../reusable/Autocomplete/Autocomplete';
 import { auth } from '../../../firebase';
-import { getUserRole } from '../../../utils/helpers';
 import { isEqual } from 'lodash';
-import { updateOfficers } from '../../../requests/userRequests';
+import {
+    updateOfficerRoles,
+    updateOfficers,
+} from '../../../requests/userRequests';
 import { useToast } from '../../../context/ToastContext';
 
 export default function SponsorSettings() {
@@ -14,6 +16,10 @@ export default function SponsorSettings() {
     const { pushToast } = useToast();
     const [officers, setOfficers] = useState();
     const [lastOfficers, setLastOfficers] = useState();
+    const [roles, setRoles] = useState({
+        president: null,
+        vicePresident: null,
+    });
 
     const officerOptions = user?.allUserStatistics
         ? Object.entries(user.allUserStatistics)
@@ -44,8 +50,29 @@ export default function SponsorSettings() {
                 .map(([uid, _isOfficer]) => uid);
             setLastOfficers(officerUIDs);
             setOfficers(officerUIDs);
+            setRoles({
+                president: user.roles.president,
+                vicePresident: user.roles.vicePresident,
+            });
         }
     }, [user?.roles]);
+
+    useEffect(() => {
+        async function updateRole() {
+            const { success, message } = await updateOfficerRoles(roles);
+            if (!success)
+                pushToast({
+                    title: 'Unable to update officers',
+                    body: message,
+                    cancelMs: 4000,
+                    bsIcon: 'exclamation-circle-fill',
+                });
+        }
+
+        if (roles.president || roles.vicePresident) {
+            updateRole();
+        }
+    }, [roles]);
 
     async function onUpdateOfficers() {
         const { success, message } = await updateOfficers(officers);
@@ -63,6 +90,15 @@ export default function SponsorSettings() {
 
     function removeOfficer(uid) {
         setOfficers((prevOfficers) => prevOfficers.filter((po) => po !== uid));
+        if (roles.president === uid) {
+            setRoles((prev) => ({ ...prev, president: officers[0] ?? null }));
+        }
+        if (roles.vicePresident === uid) {
+            setRoles((prev) => ({
+                ...prev,
+                vicePresident: officers[0] ?? null,
+            }));
+        }
     }
 
     function addOfficer({ uid }) {
@@ -106,6 +142,51 @@ export default function SponsorSettings() {
                     onClick={onUpdateOfficers}
                 />
             )}
+            <div className="role-container" style={{ marginTop: 10 }}>
+                <strong>President:</strong>
+                <select
+                    value={roles.president}
+                    onChange={(e) =>
+                        setRoles((prev) => ({
+                            ...prev,
+                            president:
+                                e.target.value == 'None'
+                                    ? null
+                                    : e.target.value,
+                        }))
+                    }
+                >
+                    <option value={null}>None</option>
+                    {officers?.map((officer) => (
+                        <option value={officer}>
+                            {user?.allUserStatistics?.[officer].name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <div className="role-container">
+                <strong>Vice president:</strong>
+                <select
+                    value={roles.vicePresident}
+                    onChange={(e) =>
+                        setRoles((prev) => ({
+                            ...prev,
+                            vicePresident:
+                                e.target.value == 'None'
+                                    ? null
+                                    : e.target.value,
+                        }))
+                    }
+                >
+                    <option value={null}>None</option>
+                    {officers?.map((officer) => (
+                        <option value={officer}>
+                            {user?.allUserStatistics?.[officer].name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            {/* TODO: style (vice) president selectors */}
             <h1 style={{ marginBottom: 20, marginTop: 40 }}>Sponsor login</h1>
         </div>
     );
