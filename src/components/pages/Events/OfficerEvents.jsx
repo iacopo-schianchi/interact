@@ -21,6 +21,7 @@ import AssignmentScreen from '../EventAssignment/AssignmentScreen';
 import { useEffect, useState } from 'react';
 import QRScanner from './QRScanner';
 import EndMeetingModal from './modals/EndMeetingModal';
+import Spinner from '../../reusable/Spinner/Spinner';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -38,7 +39,8 @@ export default function OfficerEvents() {
         };
     }, [scanning]);
 
-    if (loadingUser || loadingMeeting) return <p>Loading...</p>; // TODO: loading spinner
+    if (loadingUser || loadingMeeting)
+        return <Spinner text="Loading events..." />;
     if (error) return <p>Error: {error}</p>; // TODO: error modal
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;

@@ -10,6 +10,7 @@ import UnauthenticatedRouter from './components/routers/UnauthenticatedRouter.js
 import AuthenticatedRouter from './components/routers/AuthenticatedRouter.jsx';
 import AuthenticatedProvider from './components/routers/AuthenticatedProvider.jsx';
 import { createStatistics } from './requests/userRequests.js';
+import Spinner from './components/reusable/Spinner/Spinner.jsx';
 
 export default function App() {
     const [authenticated, setAuthenticated] = useState(!!auth.currentUser);
@@ -44,7 +45,7 @@ export default function App() {
             });
     }, []);
 
-    if (loading) return <p>Loading...</p>; //TODO: spinner
+    if (loading) return <Spinner text="Loading user..." />;
 
     return authenticated ? (
         <AuthenticatedProvider>

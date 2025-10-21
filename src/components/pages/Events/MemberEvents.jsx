@@ -15,6 +15,7 @@ import SignUpModal from './modals/SignUpModal';
 import EditFriendsModal from './modals/EditFriendsModal';
 import { meetsEventRequirements } from '../../../utils/helpers';
 import AssignmentModal from '../EventAssignment/AssignmentModal';
+import Spinner from '../../reusable/Spinner/Spinner';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
@@ -78,7 +79,7 @@ export default function MemberEvents() {
 
     return (
         <div className="page">
-            {loading && <p>Loading events...</p>}
+            {loading && <Spinner text="Loading events..." />}
             {meetings && pageContent}
             {error && <p>Error: {error}</p>}
         </div>

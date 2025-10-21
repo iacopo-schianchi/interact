@@ -6,6 +6,7 @@ import HCard from '../../reusable/Card/HCard';
 import './MemberStatistics.css';
 import Leaderboard from './Leaderboard';
 import MemberYearStats from './MemberYearStats';
+import Spinner from '../../reusable/Spinner/Spinner';
 
 export default function MemberStatistics() {
     const { user } = useUser();
@@ -17,7 +18,7 @@ export default function MemberStatistics() {
         ) - 1
     );
 
-    if (!userStatistics) return <p>Loading...</p>; // TODO: spinner
+    if (!userStatistics) return <Spinner text="Loading statistics..." />;
 
     const startYear = user?.allUserStatistics?.[auth.currentUser.uid].startYear;
     const currentYear = getClubYear(

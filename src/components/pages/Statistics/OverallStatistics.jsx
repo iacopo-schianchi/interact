@@ -11,12 +11,13 @@ import { useState } from 'react';
 import { auth } from '../../../firebase';
 import Leaderboard from './Leaderboard';
 import MemberYearStats from './MemberYearStats';
+import Spinner from '../../reusable/Spinner/Spinner';
 
 export default function OverallStatistics() {
     const { user } = useUser();
     const [selectedUser, setSelectedUser] = useState(null);
 
-    if (!user) return <p>Loading...</p>;
+    if (!user) return <Spinner text="Loading statistics..." />;
 
     let totalMinutes = 0;
     let totalEvents = 0;
