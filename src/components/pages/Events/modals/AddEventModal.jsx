@@ -111,16 +111,19 @@ export default function AddEventModal({
         };
 
         if (event) {
-            const { success, message, code } = await editEvent(
+            const { success, message } = await editEvent(
                 meetingId,
                 formattedEventData,
                 event.id
             );
-            if (code == 'no_longer_exists') {
-                // TODO: show toast with "message"
-                closeModal();
+            if (!success) {
+                pushToast({
+                    title: 'Unable to add event',
+                    body: message,
+                    cancelMs: 4000,
+                    bsIcon: 'exclamation-circle-fill',
+                });
             }
-            if (!success) return;
         } else {
             const eventUUID = uuidv4();
             await createEvent(meetingId, formattedEventData, eventUUID);

@@ -301,7 +301,6 @@ export const assignToEvent = (preferences, totalSpots, meetingId) => {
  * }
  */
 
-// TODO: check if each user meets the evecnt requirement for each event. If not, move to backup
 export const assignEvents = (eventPreferencesInput, meetingId) => {
     const eventPreferences = normalizeRankings(eventPreferencesInput);
     const eventAssignment = {};

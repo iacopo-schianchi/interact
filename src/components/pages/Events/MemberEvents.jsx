@@ -88,8 +88,6 @@ export default function MemberEvents() {
 
 /**
  * Shows events signed up
- *
- * TODO: show cancelled events
  */
 function YourEvents({ events, userEvents, meetingId }) {
     const { openModal, closeModal } = useModal();

@@ -22,6 +22,7 @@ import { useEffect, useState } from 'react';
 import QRScanner from './QRScanner';
 import EndMeetingModal from './modals/EndMeetingModal';
 import Spinner from '../../reusable/Spinner/Spinner';
+import { useToast } from '../../../context/ToastContext';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -41,7 +42,7 @@ export default function OfficerEvents() {
 
     if (loadingUser || loadingMeeting)
         return <Spinner text="Loading events..." />;
-    if (error) return <p>Error: {error}</p>; // TODO: error modal
+    if (error) return <p>An error occurred. Please reload and try again.</p>;
     if (!user) return <p>User not found</p>;
     if (!meetings) return <p>No meetings found</p>;
 
@@ -103,6 +104,7 @@ function Meeting({
     const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
     const { user } = useUser();
+    const { pushToast } = useToast();
 
     const meetingString = meeting.date.toLocaleString('en-US', {
         month: 'long',
@@ -169,16 +171,19 @@ function Meeting({
                 defaultDate={new Date(meeting.date)}
                 minDate={lastMeetingDate ? new Date(lastMeetingDate) : null}
                 onSelected={async (newDate) => {
-                    const { success, message, code } = await editMeetingDate(
+                    const { success, message } = await editMeetingDate(
                         meeting.id,
                         newDate
                     );
 
-                    if (code == 'no_longer_exists') {
-                        // TODO: show toast error with msg
-                        closeModal();
+                    if (!success) {
+                        pushToast({
+                            title: 'Unable to change date',
+                            body: message,
+                            cancelMs: 4000,
+                            bsIcon: 'exclamation-circle-fill',
+                        });
                     }
-                    if (!success) return;
                 }}
             />
         );
@@ -332,6 +337,7 @@ function Meeting({
 function CreateMeeting() {
     const { meetings } = useMeeting();
     const { openModal } = useModal();
+    const { pushToast } = useToast();
 
     function addMeeting() {
         const lastMeeting = meetings[meetings.length - 1]
@@ -352,11 +358,18 @@ function CreateMeeting() {
                 title="Select a meeting date"
                 onSelected={async (date) => {
                     const newUUID = uuidv4();
-                    const success = await createMeeting(date, newUUID);
+                    const { success, message } = await createMeeting(
+                        date,
+                        newUUID
+                    );
 
                     if (!success) {
-                        alert('An error occurred while creating this meeting'); // TODO: error toasts
-                        return;
+                        pushToast({
+                            title: 'Unable to create meeting',
+                            body: message,
+                            cancelMs: 4000,
+                            bsIcon: 'exclamation-circle-fill',
+                        });
                     }
                 }}
                 defaultDate={nextTuesday}

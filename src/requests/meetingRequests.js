@@ -20,8 +20,6 @@ import {
     deleteMeetingRecursively,
 } from '../utils/helpers';
 
-// TODO: show error modals for false request function returns
-
 /**
  * Deletes a meeting
  */
@@ -164,8 +162,9 @@ export const createMeeting = async (meetingDate, newUUID) => {
 
         return { success: true };
     } catch (error) {
-        console.error('Error creating meeting: ', error);
-        return false;
+        const msg = `Error creating meeting: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
     }
 };
 

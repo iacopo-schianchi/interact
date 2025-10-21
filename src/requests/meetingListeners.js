@@ -11,10 +11,6 @@ import {
 import { db } from '../firebase';
 
 export function subscribeToMeetings(count, onUpdate, onError) {
-    // TODO: add "passed" bool to meetings.
-    // set to true when next meeting is ended.
-    // return only where passed == false.
-
     const meetingQuery = count
         ? query(
               collection(db, 'meetings'),

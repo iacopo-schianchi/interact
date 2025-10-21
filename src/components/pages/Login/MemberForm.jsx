@@ -9,10 +9,13 @@ import {
 } from 'firebase/auth';
 import { auth } from '../../../firebase';
 import { createStatistics } from '../../../requests/userRequests';
+import { useToast } from '../../../context/ToastContext';
 
 const provider = new GoogleAuthProvider();
 
 export default function MemberForm() {
+    const { pushToast } = useToast();
+
     const handleLogin = async () => {
         const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
@@ -34,7 +37,12 @@ export default function MemberForm() {
             }
         } catch (error) {
             console.error(error);
-            alert('An error occurred'); // TODO: replace with modal
+            pushToast({
+                title: 'Error logging in',
+                body: 'There was an error logging you in.',
+                cancelMs: 4000,
+                bsIcon: 'exclamation-circle-fill',
+            });
         }
     };
 
