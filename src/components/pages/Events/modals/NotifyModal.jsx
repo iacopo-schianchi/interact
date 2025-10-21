@@ -26,17 +26,37 @@ export default function NotifyModal({ event, meetingId }) {
             .filter((p) => p.officer)
             .map((o) => getUserEmail(o.id));
 
-        // TODO: use real sponsor email.
-        // TODO: always send to P/VP
+        const president = user?.roles?.president
+            ? user?.allUserStatistics?.[user.roles.president]?.email
+            : undefined;
+        const vicePresident = user?.roles?.vicePresident
+            ? user?.allUserStatistics?.[user.roles.vicePresident]?.email
+            : undefined;
+
+        let remainingSpots =
+            event.totalSpots - (event?.participants?.length - 1);
+
+        if (remainingSpots == 0) remainingSpots = 'no more';
+
         const recipients = encodeURIComponent(
-            [...backups, ...officers, 'kogut@wps.k12.va.us'].join(';')
+            [
+                ...backups,
+                president,
+                vicePresident,
+                ...officers,
+                user?.roles?.sponsorEmail ?? 'kogut@wps.k12.va.us',
+            ].join(';')
         );
         const subject = `Open spot for ${event.name}`;
         const body = `Dear officers and backups,
 
 I am not able to make it to ${event.name}.
 
-Click this link to sign up: [TODO: add link]`;
+You can sign up on the Interact website. There ${
+            remainingSpots === 1 ? 'is' : 'are'
+        } ${remainingSpots} remaining ${
+            remainingSpots === 1 ? 'spot' : 'spots'
+        }.`;
 
         const mailtoLink = `https://mail.google.com/mail/u/0/?fs=1&tf=cm&to=${recipients}&su=${encodeURIComponent(
             subject

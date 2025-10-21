@@ -8,6 +8,7 @@ import { isEqual } from 'lodash';
 import {
     updateOfficerRoles,
     updateOfficers,
+    updateSponsorEmail,
     updateStatsConfig,
 } from '../../../requests/userRequests';
 import {
@@ -176,6 +177,7 @@ export default function SponsorSettings() {
             if (wantsToUpdateEmail) {
                 try {
                     await updateEmail(auth.currentUser, newEmail);
+                    await updateSponsorEmail(newEmail);
                     result.emailUpdated = true;
                 } catch (error) {
                     if (error.code === 'auth/requires-recent-login') {

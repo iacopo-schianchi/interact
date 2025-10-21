@@ -373,3 +373,20 @@ export async function updateOfficerRoles(roles) {
         };
     }
 }
+
+export async function updateSponsorEmail(newEmail) {
+    try {
+        const ref = doc(db, 'roles', 'ids');
+
+        await updateDoc(ref, { sponsorEmail: newEmail });
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error updating sponsor email to ${newEmail}: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+}
