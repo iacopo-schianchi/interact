@@ -89,6 +89,7 @@ export default function EventCard({ event, actions }) {
                         <div className="address-container">
                             <i className="bi bi-geo-alt-fill"></i>
                             <p className="small">{event.address}</p>
+                            {/* TODO: link to Google Maps */}
                         </div>
                     </div>
                     <div className="actions-container">

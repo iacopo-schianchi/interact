@@ -240,7 +240,6 @@ export const MeetingProvider = ({ children }) => {
                 );
 
                 setMeetings(updatedMeetings);
-                // TODO: update user meetings
                 setFetchedPreferences(true);
             })();
         }

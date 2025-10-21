@@ -3,7 +3,6 @@ import googleLogo from '../../../assets/google-logo.png';
 import Button from '../../reusable/Button/Button';
 import {
     getAdditionalUserInfo,
-    getRedirectResult,
     GoogleAuthProvider,
     signInWithPopup,
     signInWithRedirect,

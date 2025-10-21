@@ -29,8 +29,6 @@ export default function Attendance() {
         );
     }
 
-    console.log(currentMeeting);
-
     return (
         <div className="attendance page">
             <h1>Attendance</h1>

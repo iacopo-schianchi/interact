@@ -52,8 +52,6 @@ export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
             },
         });
 
-        // TODO: fix cache not updating on success
-
         return { success: true };
     } catch (error) {
         const msg = `Error signing up: ${error}`;

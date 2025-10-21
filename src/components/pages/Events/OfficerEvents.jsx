@@ -210,7 +210,6 @@ function Meeting({
                 events={meeting.events}
             />
         );
-        // TODO: show modal to send message. On click, go to send message and end meeting
     }
 
     const notInProgressButtons = (

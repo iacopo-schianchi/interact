@@ -49,7 +49,7 @@ export default function SignUpModal({ event }) {
         const recipients = encodeURIComponent(
             [...backups, ...officers, 'kogut@wps.k12.va.us'].join(';')
         );
-        const subject = `Open spot for ${event.name}`;
+        const subject = `Signing up for ${event.name}`;
         const body = `Dear officers and backups,
     
 ${

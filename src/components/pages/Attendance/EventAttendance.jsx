@@ -157,8 +157,8 @@ export default function EventAttendance() {
                     <h4 style={{ marginTop: 10 }}>Cancelled</h4>
                     <p>
                         These members cancelled and were not replaced, so they
-                        will probably not show up. Anyone who cancelled 48+
-                        hours ago will get a negative event.
+                        will probably not show up. Anyone who cancelled less
+                        than 48 hours ago will get a negative event.
                     </p>
                     <div className="attendance-list">
                         {Object.entries(cancelledUsers).map(

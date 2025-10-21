@@ -8,6 +8,7 @@
     font-weight: bold;
     background-color: transparent;
     border-radius: var(--medium-radius);
+    color: var(--h1-color);
 }
 
 .member-statistics > h1 {

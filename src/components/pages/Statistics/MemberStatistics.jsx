@@ -20,11 +20,10 @@ export default function MemberStatistics() {
     if (!userStatistics) return <p>Loading...</p>; // TODO: spinner
 
     const startYear = user?.allUserStatistics?.[auth.currentUser.uid].startYear;
-    const currentYear =
-        getClubYear(
-            user?.statsConfig?.startMonth,
-            user?.statsConfig?.startDay
-        ) - 1;
+    const currentYear = getClubYear(
+        user?.statsConfig?.startMonth,
+        user?.statsConfig?.startDay
+    );
     const years = Array.from(
         { length: currentYear - startYear + 1 },
         (_, i) => startYear + i

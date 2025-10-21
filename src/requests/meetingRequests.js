@@ -324,8 +324,6 @@ export const updateParticipation = async (
 
 /**
  * Ends a meeting
- *
- * TODO: delete 2 meetings back
  */
 export const endMeeting = async (meetingId, eventAssignment) => {
     try {
