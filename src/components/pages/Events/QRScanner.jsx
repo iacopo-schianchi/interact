@@ -21,7 +21,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
     const [selectedDeviceId, setSelectedDeviceId] = useState(null);
     const [result, setResult] = useState();
     const [error, setError] = useState('');
-    const [eventId, setEventId] = useState(events[0].id);
+    const [eventId, setEventId] = useState(events[0]?.id ?? null);
 
     const scannedUser = user?.allUserStatistics?.[result];
     const { preferences: userPreferences, backups: userBackups } =
@@ -96,6 +96,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
     }, [error]);
 
     useEffect(() => {
+        if ((events?.length ?? 0) === 0) return;
         async function initCamera() {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
@@ -126,6 +127,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
     }, [codeReader]);
 
     useEffect(() => {
+        if ((events?.length ?? 0) === 0) return;
         (async () => {
             if (!selectedDeviceId) return;
             const readerControls = await codeReader.decodeFromVideoDevice(
@@ -159,7 +161,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
             videoRef.current.srcObject = null;
         }
 
-        controls.stop();
+        controls?.stop();
         onClose();
     };
 
@@ -259,6 +261,25 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                 bsIcon: 'exclamation-circle-fill',
             });
     };
+
+    if ((events?.length ?? 0) === 0) {
+        return (
+            <div
+                className="qr-scanner-page"
+                style={{ backgroundColor: 'black' }}
+            >
+                <div className="header">
+                    <button className="back-button" onClick={closeScanner}>
+                        <i
+                            className="bi bi-arrow-left"
+                            style={{ fontSize: 30 }}
+                        ></i>
+                    </button>
+                    <h3>No events available for sign up</h3>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="qr-scanner-page">
