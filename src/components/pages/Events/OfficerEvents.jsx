@@ -84,7 +84,10 @@ export default function OfficerEvents() {
                             lastMeeting={i === 0 ? null : meetings[i - 1]}
                             showAssignment={() => setMeetingAssignment(meeting)}
                             setScanning={setScanning}
-                            isLastEnded={lastEndedMeeting.id == meeting.id}
+                            isLastEnded={
+                                (lastEndedMeeting?.id ?? meeting.id) ==
+                                meeting.id
+                            }
                             key={meeting.id}
                         />
                     )
@@ -275,7 +278,14 @@ function Meeting({
     return (
         <div className="meeting-container">
             <h3>{meetingString}</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+            <div
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                }}
+            >
                 {renderedButtons}
             </div>
             <div className="event-container">
