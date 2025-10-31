@@ -20,6 +20,10 @@ export default function NotifyModal({ event, meetingId }) {
         return user?.allUserStatistics?.[uid].email;
     }
 
+    const displayName = `${event.name}${
+        event.shiftEventId ? ` (shift ${event.shift})` : ''
+    }`;
+
     async function onSend() {
         const backups = event.backups.map((b) => getUserEmail(b.id));
         const officers = event.participants
@@ -47,10 +51,10 @@ export default function NotifyModal({ event, meetingId }) {
                 user?.roles?.sponsorEmail ?? 'kogut@wps.k12.va.us',
             ].join(';')
         );
-        const subject = `Open spot for ${event.name}`;
+        const subject = `Open spot for ${displayName}`;
         const body = `Dear officers and backups,
 
-I am not able to make it to ${event.name}.
+I am not able to make it to ${displayName}.
 
 You can sign up on the Interact website. There ${
             remainingSpots === 1 ? 'is' : 'are'

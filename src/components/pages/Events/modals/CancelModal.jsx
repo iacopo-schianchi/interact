@@ -10,9 +10,13 @@ export default function CancelModal({ event, onConfirm }) {
     const started = diffHours < 0;
     const finished = event.ended;
 
+    const displayName = `${event.name}${
+        event.shiftEventId ? ` (shift ${event.shift})` : ''
+    }`;
+
     if (started)
         return (
-            <Modal title={`Cancel for ${event.name}?`}>
+            <Modal title={`Cancel for ${displayName}?`}>
                 <p>
                     {finished
                         ? "You can't cancel for this event. It has already finished."
@@ -26,7 +30,7 @@ export default function CancelModal({ event, onConfirm }) {
     );
 
     return (
-        <Modal title={`Cancel for ${event.name}?`} actions={confirmButton}>
+        <Modal title={`Cancel for ${displayName}?`} actions={confirmButton}>
             <p>
                 {within48Hours
                     ? 'Since there are less than 48 hours remaining, you will get a negative event if someone does not substitute you'

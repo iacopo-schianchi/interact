@@ -210,14 +210,21 @@ function OpenEvents({ events }) {
                   }
                 : eventIn;
 
+            let displayName = event.name;
+            if (event.shiftEventId) {
+                displayName += ` (shift ${event.shift})`;
+            }
+            const openSpots = event.totalSpots - event.participants.length;
+            displayName += ` (${openSpots} open ${
+                openSpots === 1 ? 'spot' : 'spots'
+            })`;
+
             return (
                 <EventCard
                     key={event.id}
                     event={{
                         ...event,
-                        name: `${event.name} (${
-                            event.totalSpots - event.participants.length
-                        } open spot)`,
+                        name: displayName,
                     }}
                     actions={
                         <Button

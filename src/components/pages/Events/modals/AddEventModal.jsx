@@ -206,7 +206,7 @@ export default function AddEventModal({
     async function onDelete() {
         setConfirming(false);
         if (event) {
-            await deleteEvent(meetingId, event.id);
+            await deleteEvent(meetingId, event);
         }
         closeModal();
         return;
@@ -347,7 +347,7 @@ export default function AddEventModal({
                     onChange={(e) => handleChange('eventCount', e.target.value)}
                 />
                 <hr />
-                {event !== null && (
+                {event !== null && !event.shiftEventId && (
                     <Button
                         text="Edit participants"
                         bsIcon="pencil-square"

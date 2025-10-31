@@ -216,7 +216,7 @@ export const createEvent = async (meetingId, eventDataIn, eventUUID) => {
             batch.update(meetingShiftRef, {
                 [`shiftEvents.${eventUUID}`]: {
                     name: eventData.name,
-                    maxShifts: Number(maxShifts),
+                    maxShifts: maxShifts !== null ? Number(maxShifts) : null,
                     shifts: shifts.map((shift) => shift.id),
                 },
             });
@@ -398,7 +398,7 @@ export const editEvent = async (
             batch.update(meetingShiftRef, {
                 [`shiftEvents.${cleanedEventData.shiftEventId}`]: {
                     name: cleanedEventData.name,
-                    maxShifts: Number(maxShifts),
+                    maxShifts: maxShifts !== null ? Number(maxShifts) : null,
                     shifts: newShifts.map((shift) => shift.id),
                 },
             });
@@ -493,12 +493,35 @@ export const editEvent = async (
 /**
  * Deletes an event
  */
-export const deleteEvent = async (meetingId, eventId) => {
+export const deleteEvent = async (meetingId, event) => {
     try {
-        const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
+        if (event.shiftEventId) {
+            const batch = writeBatch(db);
 
-        // TODO: if shift event, delete all shift events
-        // TODO: remove in meeting shiftEvents property
+            event.shifts.forEach((shift) => {
+                const eventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    shift.id
+                );
+                batch.delete(eventRef);
+            });
+
+            const meetingShiftRef = doc(db, 'meetings', meetingId);
+
+            batch.update(meetingShiftRef, {
+                [`shiftEvents.${event.shiftEventId}`]: deleteField(),
+            });
+
+            batch.commit();
+
+            return { success: true };
+        }
+
+        const eventId = event.id;
+        const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
 
         await deleteEventRecursively(eventRef);
 

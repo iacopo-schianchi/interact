@@ -296,7 +296,9 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                     onChange={(e) => setEventId(e.target.value)}
                 >
                     {events?.map((event) => (
-                        <option value={event.id}>{event.name}</option>
+                        <option value={event.id}>{`${event.name}${
+                            event.shiftEventId ? ` (shift ${event.shift})` : ''
+                        }`}</option>
                     ))}
                 </select>
             </div>

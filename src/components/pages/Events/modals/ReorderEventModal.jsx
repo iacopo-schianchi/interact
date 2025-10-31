@@ -95,6 +95,11 @@ export default function ReorderEventModal({
                                     const event = events.find(
                                         (e) => e.id === preference.eventId
                                     );
+                                    const displayName = `${event.name}${
+                                        event.shiftEventId
+                                            ? ` (shift ${event.shift})`
+                                            : ''
+                                    }`;
 
                                     return (
                                         <Draggable
@@ -129,7 +134,7 @@ export default function ReorderEventModal({
                                                             }}
                                                         >
                                                             {event
-                                                                ? event.name
+                                                                ? displayName
                                                                 : preference.eventId}
                                                         </h4>
                                                     </div>
@@ -165,6 +170,9 @@ export default function ReorderEventModal({
             ) : (
                 backups.map((backup) => {
                     const event = events.find((e) => e.id === backup.eventId);
+                    const diasplayName = `${event.name}${
+                        event.shiftEventId ? ` (shift ${event.shift})` : ''
+                    }`;
 
                     return (
                         <div className="preference-item">
@@ -176,7 +184,7 @@ export default function ReorderEventModal({
                                 }}
                             >
                                 <h4 style={{ margin: 0 }}>
-                                    {event ? event.name : backup.eventId}
+                                    {event ? displayName : backup.eventId}
                                 </h4>
                             </div>
                             {meetsEventRequirements(

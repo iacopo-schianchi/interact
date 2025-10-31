@@ -59,83 +59,83 @@ export default function AssignmentScreen({ meeting, onBack }) {
             </div>
 
             {Object.entries(assignedEvents).map(
-                ([eventId, { participants, backups }]) => (
-                    <div>
-                        <div style={{ display: 'flex', marginLeft: -36 }}>
-                            <button
-                                style={{
-                                    all: 'unset',
-                                    cursor: 'pointer',
-                                    padding: 10,
-                                }}
-                                onClick={() =>
-                                    setEventsVisible((prev) => ({
-                                        ...prev,
-                                        [eventId]: !prev[eventId],
-                                    }))
+                ([eventId, { participants, backups }]) => {
+                    const event = meeting.events.find(
+                        (event) => event.id === eventId
+                    );
+                    const displayName = `${event.name}${
+                        event.shiftEventId ? ` (shift ${event.shift})` : ''
+                    }`;
+
+                    return (
+                        <div>
+                            <div style={{ display: 'flex', marginLeft: -36 }}>
+                                <button
+                                    style={{
+                                        all: 'unset',
+                                        cursor: 'pointer',
+                                        padding: 10,
+                                    }}
+                                    onClick={() =>
+                                        setEventsVisible((prev) => ({
+                                            ...prev,
+                                            [eventId]: !prev[eventId],
+                                        }))
+                                    }
+                                >
+                                    <i
+                                        className={`bi bi-chevron-${
+                                            eventsVisible[eventId]
+                                                ? 'down'
+                                                : 'right'
+                                        }`}
+                                    ></i>
+                                </button>
+                                <h2>{displayName}</h2>
+                            </div>
+                            <div
+                                className={
+                                    !eventsVisible[eventId] ? 'hidden' : ''
                                 }
                             >
-                                <i
-                                    className={`bi bi-chevron-${
-                                        eventsVisible[eventId]
-                                            ? 'down'
-                                            : 'right'
-                                    }`}
-                                ></i>
-                            </button>
-                            <h2>
-                                {
-                                    meeting.events.find(
-                                        (event) => event.id === eventId
-                                    )?.name
-                                }
-                            </h2>
+                                <h4>
+                                    Participants ({event?.totalSpots} spots)
+                                </h4>
+                                <ol>
+                                    {participants.length == 0 ? (
+                                        <p>No participants for this event</p>
+                                    ) : (
+                                        participants.map((participant) => (
+                                            <li key={participant}>
+                                                {
+                                                    user.allUserStatistics[
+                                                        participant
+                                                    ]?.name
+                                                }
+                                            </li>
+                                        ))
+                                    )}
+                                </ol>
+                                <h4>Backups</h4>
+                                <ol>
+                                    {backups.length == 0 ? (
+                                        <p>No backups for this event</p>
+                                    ) : (
+                                        backups.map((backup) => (
+                                            <li key={backup}>
+                                                {
+                                                    user.allUserStatistics[
+                                                        backup
+                                                    ]?.name
+                                                }
+                                            </li>
+                                        ))
+                                    )}
+                                </ol>
+                            </div>
                         </div>
-                        <div
-                            className={!eventsVisible[eventId] ? 'hidden' : ''}
-                        >
-                            <h4>
-                                Participants (
-                                {
-                                    meeting.events.find(
-                                        (event) => event.id === eventId
-                                    )?.totalSpots
-                                }{' '}
-                                spots)
-                            </h4>
-                            <ol>
-                                {participants.length == 0 ? (
-                                    <p>No participants for this event</p>
-                                ) : (
-                                    participants.map((participant) => (
-                                        <li key={participant}>
-                                            {
-                                                user.allUserStatistics[
-                                                    participant
-                                                ]?.name
-                                            }
-                                        </li>
-                                    ))
-                                )}
-                            </ol>
-                            <h4>Backups</h4>
-                            <ol>
-                                {backups.length == 0 ? (
-                                    <p>No backups for this event</p>
-                                ) : (
-                                    backups.map((backup) => (
-                                        <li key={backup}>
-                                            {
-                                                user.allUserStatistics[backup]
-                                                    ?.name
-                                            }
-                                        </li>
-                                    ))
-                                )}
-                            </ol>
-                        </div>
-                    </div>
-                )
+                    );
+                }
             )}
         </div>
     );

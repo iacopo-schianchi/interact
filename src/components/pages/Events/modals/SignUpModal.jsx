@@ -22,6 +22,9 @@ export default function SignUpModal({ event }) {
     }
 
     const currentMeeting = meetings[meetings.length - 1];
+    const displayName = `${event.name}${
+        event.shiftEventId ? ` (shift ${event.shift})` : ''
+    }`;
 
     async function handleSignUp() {
         let usedSubId = subId;
@@ -65,13 +68,13 @@ export default function SignUpModal({ event }) {
                 user?.roles?.sponsorEmail ?? 'kogut@wps.k12.va.us',
             ].join(';')
         );
-        const subject = `Signing up for ${event.name}`;
+        const subject = `Signing up for ${displayName}`;
         const body = `Dear officers and backups,
     
 ${
     usedSubId
-        ? `I am replacing ${getUser(usedSubId).name} for ${event.name}`
-        : `I am signing up for ${event.name}`
+        ? `I am replacing ${getUser(usedSubId).name} for ${displayName}`
+        : `I am signing up for ${displayName}`
 }
 
 There ${remainingSpots === 1 ? 'is' : 'are'} ${remainingSpots} remaining ${

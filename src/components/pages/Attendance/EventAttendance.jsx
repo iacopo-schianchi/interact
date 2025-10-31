@@ -121,6 +121,10 @@ export default function EventAttendance() {
         };
     }
 
+    const displayName = `${event?.name}${
+        event?.shiftEventId ? ` (shift ${event.shift})` : ''
+    }`;
+
     return (
         <div className="event-attendance page">
             <div className="header">
@@ -130,7 +134,7 @@ export default function EventAttendance() {
                         style={{ fontSize: 30 }}
                     ></i>
                 </button>
-                <h1>{event?.name} attendance</h1>
+                <h1>{displayName} attendance</h1>
             </div>
             <div className="attendance-list">
                 {event?.participants?.map((participant, i) => (
