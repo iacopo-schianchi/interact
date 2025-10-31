@@ -17,14 +17,25 @@ import EditParticipationModal from './EditParticipationModal';
 import { useToast } from '../../../../context/ToastContext';
 
 export default function AddEventModal({
-    meetingId,
+    meeting,
     event = null,
     lastMeetingEvents,
 }) {
     const [selectingDate, setSelectingDate] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [addingParticipant, setAddingParticipant] = useState(false);
+    const [shifts, setShifts] = useState(
+        event?.shifts?.map((shift) => ({
+            id: shift.id,
+            startDate: new Date(shift.startDate),
+            endDate: new Date(shift.endDate),
+        })) || []
+    );
+    const [maxShifts, setMaxShifts] = useState(
+        meeting?.shiftEvents?.[event?.shiftEventId]?.maxShifts ?? null
+    );
     const { pushToast } = useToast();
+    const meetingId = meeting.id;
 
     // restrictions state. ifNotIn: cannot be in prev event, ifIn: must be in prev event
     const [anyone, setAnyone] = useState(
@@ -108,13 +119,20 @@ export default function AddEventModal({
             minEvents: anyone ? 0 : Number(eventData.minEvents),
             ifNotIn: anyone ? null : eventData.ifNotIn,
             ifIn: anyone ? null : eventData.ifIn,
+            shifts,
+            maxShifts,
         };
 
         if (event) {
             const { success, message } = await editEvent(
                 meetingId,
                 formattedEventData,
-                event.id
+                event.id,
+                event?.shifts?.map((shift) => ({
+                    id: shift.id,
+                    startDate: new Date(shift.startDate),
+                    endDate: new Date(shift.endDate),
+                })) ?? []
             );
             if (!success) {
                 pushToast({
@@ -145,6 +163,31 @@ export default function AddEventModal({
             setEventData((prev) => ({ ...prev, endDate: value }));
         }
         setEventData((prev) => ({ ...prev, [field]: value }));
+    }
+
+    function handleShiftChange(shiftId, field, value) {
+        setShifts((prev) =>
+            prev.map((shift) =>
+                shift.id === shiftId ? { ...shift, [field]: value } : shift
+            )
+        );
+    }
+
+    function removeShift(shiftId) {
+        setShifts((prev) => prev.filter((shift) => shift.id !== shiftId));
+    }
+
+    function addShift() {
+        setShifts((prev) => {
+            return [
+                ...prev,
+                {
+                    id: uuidv4(),
+                    startDate: eventData.startDate,
+                    endDate: eventData.endDate,
+                },
+            ];
+        });
     }
 
     if (selectingDate) {
@@ -303,14 +346,15 @@ export default function AddEventModal({
                     type="number"
                     onChange={(e) => handleChange('eventCount', e.target.value)}
                 />
-                <hr></hr>
-                <div className="participant-container"></div>
-                <Button
-                    text="Edit participants"
-                    bsIcon="pencil-square"
-                    type="dark"
-                    onClick={() => setAddingParticipant(true)}
-                />
+                <hr />
+                {event !== null && (
+                    <Button
+                        text="Edit participants"
+                        bsIcon="pencil-square"
+                        type="dark"
+                        onClick={() => setAddingParticipant(true)}
+                    />
+                )}
                 <div className="requirements-container">
                     <h4>Restrictions</h4>
                     <label>
@@ -392,6 +436,64 @@ export default function AddEventModal({
                                 last week
                             </label>
                         </>
+                    )}
+                </div>
+                <h4>Shifts</h4>
+                <div className="shift-container">
+                    {shifts.map((shift, i) => (
+                        <div className="shift-card">
+                            <p className="large">Shift {i + 1}</p>
+                            <div className="time-container">
+                                <TimeSelector
+                                    time={shift.startDate}
+                                    setTime={(newTime) =>
+                                        handleShiftChange(
+                                            shift.id,
+                                            'startDate',
+                                            newTime
+                                        )
+                                    }
+                                />
+                                <p>to</p>
+                                <TimeSelector
+                                    time={shift.endDate}
+                                    setTime={(newTime) =>
+                                        handleShiftChange(
+                                            shift.id,
+                                            'endDate',
+                                            newTime
+                                        )
+                                    }
+                                />
+                            </div>
+                            <button
+                                className="close-button"
+                                onClick={() => removeShift(shift.id)}
+                            >
+                                <i className="bi bi-x"></i>
+                            </button>
+                        </div>
+                    ))}
+                    <Button text="Add shift" bsIcon="plus" onClick={addShift} />
+
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={maxShifts !== null}
+                            onChange={() =>
+                                setMaxShifts((p) => (p === null ? 1 : null))
+                            }
+                        />
+                        Limit shifts members can sign up for
+                    </label>
+                    {maxShifts !== null && (
+                        <Input
+                            label="Max shifts"
+                            placeholder="Limit shifts per member"
+                            type="number"
+                            value={maxShifts}
+                            onChange={(e) => setMaxShifts(e.target.value)}
+                        />
                     )}
                 </div>
             </div>

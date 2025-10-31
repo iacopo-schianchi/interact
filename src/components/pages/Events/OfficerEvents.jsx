@@ -23,6 +23,7 @@ import QRScanner from './QRScanner';
 import EndMeetingModal from './modals/EndMeetingModal';
 import Spinner from '../../reusable/Spinner/Spinner';
 import { useToast } from '../../../context/ToastContext';
+import ShiftParticipantsModal from './modals/ShiftParticipantsModal';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -129,7 +130,7 @@ function Meeting({
     function addEvent() {
         openModal(
             <AddEventModal
-                meetingId={meeting.id}
+                meeting={meeting}
                 lastMeetingEvents={lastMeeting?.events}
             />
         );
@@ -138,7 +139,7 @@ function Meeting({
     function editEvent(event) {
         openModal(
             <AddEventModal
-                meetingId={meeting.id}
+                meeting={meeting}
                 event={event}
                 lastMeetingEvents={lastMeeting?.events}
             />
@@ -211,7 +212,12 @@ function Meeting({
             preferences: event.preferences,
         }));
 
-        const eventAssignments = assignEvents(eventPreferences, meeting.id);
+        const eventAssignments = assignEvents(
+            eventPreferences,
+            meeting.id,
+            meeting.shiftEvents,
+            meeting.events
+        );
 
         openModal(
             <EndMeetingModal
@@ -289,48 +295,106 @@ function Meeting({
                 {renderedButtons}
             </div>
             <div className="event-container">
-                {meeting.events.map((event) => (
-                    <EventCard
-                        key={event.id}
-                        event={event}
-                        actions={
-                            <>
-                                {user.role === 'sponsor' ||
-                                (meeting.ended && !isLastEnded) ? (
-                                    <></>
-                                ) : event.participants?.find(
-                                      (p) => p.id == auth.currentUser.uid
-                                  ) ? (
-                                    <Button
-                                        text="Don't attend"
-                                        bsIcon="dash-circle"
-                                        type="dark"
-                                        onClick={() => cancel(event)}
-                                    />
-                                ) : (
-                                    <Button
-                                        text="Attend"
-                                        bsIcon="circle"
-                                        type="outline"
-                                        onClick={() => attend(event)}
-                                    />
-                                )}
-                                {user.role === 'sponsor' ||
-                                !meeting.ended ||
-                                isLastEnded ? (
-                                    <Button
-                                        text="Edit"
-                                        bsIcon="pencil-square"
-                                        type="outline"
-                                        onClick={() => editEvent(event)}
-                                    />
-                                ) : (
-                                    <></>
-                                )}
-                            </>
+                {meeting.events
+                    .filter((event) => !event.shiftEventId || event.shift === 1)
+                    .map((eventIn) => {
+                        let lastShift = eventIn;
+
+                        if (eventIn.shiftEventId) {
+                            meeting.events
+                                .filter(
+                                    (event) =>
+                                        event.shiftEventId ===
+                                        eventIn.shiftEventId
+                                )
+                                .forEach((e) => {
+                                    if (e.shift > lastShift.shift)
+                                        lastShift = e;
+                                });
                         }
-                    />
-                ))}
+
+                        const event = eventIn.shiftEventId
+                            ? {
+                                  ...eventIn,
+                                  name: meeting.shiftEvents[
+                                      eventIn.shiftEventId
+                                  ].name,
+                                  endDate: lastShift.endDate,
+                                  shiftCount: lastShift.shift,
+                                  shifts: meeting.events.filter(
+                                      (event) =>
+                                          event.shiftEventId ===
+                                          eventIn.shiftEventId
+                                  ),
+                              }
+                            : eventIn;
+
+                        let attendButton = event.participants?.find(
+                            (p) => p.id == auth.currentUser.uid
+                        ) ? (
+                            <Button
+                                text="Don't attend"
+                                bsIcon="dash-circle"
+                                type="dark"
+                                onClick={() => cancel(event)}
+                            />
+                        ) : (
+                            <Button
+                                text="Attend"
+                                bsIcon="circle"
+                                type="outline"
+                                onClick={() => attend(event)}
+                            />
+                        );
+
+                        if (event.shiftEventId) {
+                            attendButton = (
+                                <Button
+                                    text="Edit participants"
+                                    bsIcon="pencil-square"
+                                    type="dark"
+                                    onClick={() =>
+                                        openModal(
+                                            <ShiftParticipantsModal
+                                                event={event}
+                                                shifts={event.shifts}
+                                                meetingId={meeting.id}
+                                            />
+                                        )
+                                    }
+                                />
+                            );
+                        }
+
+                        return (
+                            <EventCard
+                                key={event.id}
+                                event={event}
+                                actions={
+                                    <>
+                                        {user.role === 'sponsor' ||
+                                        (meeting.ended && !isLastEnded) ? (
+                                            <></>
+                                        ) : (
+                                            attendButton
+                                        )}
+                                        {user.role === 'sponsor' ||
+                                        !meeting.ended ||
+                                        isLastEnded ? (
+                                            <Button
+                                                text="Edit"
+                                                bsIcon="pencil-square"
+                                                type="outline"
+                                                onClick={() => editEvent(event)}
+                                            />
+                                        ) : (
+                                            <></>
+                                        )}
+                                    </>
+                                }
+                            />
+                        );
+                    })}
                 <Button
                     text="Add event"
                     bsIcon="plus"

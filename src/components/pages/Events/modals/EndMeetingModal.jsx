@@ -14,14 +14,13 @@ export default function EndMeetingModal({ assignment, onSend, events }) {
     Object.entries(assignment).forEach(
         ([eventId, { participants, backups }]) => {
             const event = events.find((e) => e.id === eventId);
-            const eventName =
-                `${event?.name}${
-                    event?.totalSpots
-                        ? ` (${event.totalSpots} total spots)`
-                        : ''
-                }` ?? 'Unknown event name';
+            let eventName = event?.name ?? 'Unknown event name';
 
-            const officers = event.participants.map((p) => p.id);
+            if (event?.shiftEventId) eventName += ` (shift ${event.shift})`;
+            if (event?.totalSpots)
+                eventName += ` (${event.totalSpots} total spots)`;
+
+            const officers = event?.participants?.map((p) => p.id) ?? [];
 
             const participantsNames = [...officers, ...participants].map(
                 (p) =>

@@ -18,6 +18,7 @@ import {
 import {
     deleteEventRecursively,
     deleteMeetingRecursively,
+    diffShifts,
 } from '../utils/helpers';
 
 /**
@@ -171,19 +172,74 @@ export const createMeeting = async (meetingDate, newUUID) => {
 /**
  * Create a new event
  */
-export const createEvent = async (meetingId, eventData, eventUUID) => {
+export const createEvent = async (meetingId, eventDataIn, eventUUID) => {
     try {
+        const { shifts, maxShifts, ...eventData } = eventDataIn;
+
+        const batch = writeBatch(db);
+
+        // created with shifts
+        if (shifts.length > 0) {
+            shifts.forEach((shift, i) => {
+                const shiftEvent = {
+                    ...eventData,
+                    startDate: Timestamp.fromMillis(shift.startDate),
+                    endDate: Timestamp.fromMillis(shift.endDate),
+                    shift: i + 1,
+                    shiftEventId: eventUUID,
+                };
+                const eventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    shift.id
+                );
+
+                const preferencesRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'preferences'
+                );
+
+                const participantsRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'participants'
+                );
+
+                batch.set(eventRef, shiftEvent);
+                batch.set(preferencesRef, {});
+                batch.set(participantsRef, {});
+            });
+
+            const meetingShiftRef = doc(db, 'meetings', meetingId);
+
+            batch.update(meetingShiftRef, {
+                [`shiftEvents.${eventUUID}`]: {
+                    name: eventData.name,
+                    maxShifts: Number(maxShifts),
+                    shifts: shifts.map((shift) => shift.id),
+                },
+            });
+
+            await batch.commit();
+
+            return { success: true };
+        }
+
         const eventRef = doc(db, 'meetings', meetingId, 'events', eventUUID);
+
+        // TODO: create all shift events
+        // TODO: create shifts in meeting shiftEvents property
+
         const preferencesRef = doc(
             collection(eventRef, 'participationInfo'),
             'preferences'
         );
+
         const participantsRef = doc(
             collection(eventRef, 'participationInfo'),
             'participants'
         );
-
-        const batch = writeBatch(db);
 
         batch.set(eventRef, {
             ...eventData,
@@ -206,7 +262,12 @@ export const createEvent = async (meetingId, eventData, eventUUID) => {
 /**
  * Edits existing event
  */
-export const editEvent = async (meetingId, eventData, eventId) => {
+export const editEvent = async (
+    meetingId,
+    eventData,
+    eventId,
+    prevShifts = []
+) => {
     try {
         const {
             participants,
@@ -214,8 +275,179 @@ export const editEvent = async (meetingId, eventData, eventId) => {
             cancelled,
             preferences,
             id,
+            shifts,
+            shiftCount,
+            maxShifts,
             ...cleanedEventData
         } = eventData;
+
+        const newShifts = shifts.map((shift) => ({
+            id: shift.id,
+            startDate: new Date(shift.startDate),
+            endDate: new Date(shift.endDate),
+        }));
+
+        if (newShifts.length > 0 || prevShifts.length > 0) {
+            if (prevShifts.length === 0) {
+                cleanedEventData.shiftEventId = eventId;
+            }
+
+            const { added, changed, removed } = diffShifts(
+                prevShifts,
+                newShifts
+            );
+
+            cleanedEventData.startDate = Timestamp.fromMillis(
+                cleanedEventData.startDate
+            );
+            cleanedEventData.endDate = Timestamp.fromMillis(
+                cleanedEventData.endDate
+            );
+
+            const batch = writeBatch(db);
+
+            added.forEach((shift) => {
+                const shiftEvent = {
+                    ...cleanedEventData,
+                    ...shift,
+                    shift: shifts.findIndex((s) => s.id === shift.id) + 1,
+                };
+
+                const eventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    shift.id
+                );
+                const preferencesRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'preferences'
+                );
+
+                const participantsRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'participants'
+                );
+
+                batch.set(eventRef, shiftEvent);
+                batch.set(preferencesRef, {});
+                batch.set(participantsRef, {});
+            });
+
+            changed.forEach((shift) => {
+                const shiftEvent = {
+                    ...cleanedEventData,
+                    ...shift.new,
+                    shift: shifts.findIndex((s) => s.id === shift.new.id) + 1,
+                };
+
+                const eventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    shift.new.id
+                );
+
+                batch.update(eventRef, shiftEvent);
+            });
+
+            removed.forEach((shift) => {
+                const eventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    shift.id
+                );
+
+                const preferencesRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'preferences'
+                );
+
+                const participantsRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'participants'
+                );
+
+                batch.delete(preferencesRef);
+                batch.delete(participantsRef);
+                batch.delete(eventRef);
+            });
+
+            newShifts.forEach((shift, index) => {
+                const eventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    shift.id
+                );
+                const alreadyUpdated =
+                    added.some((s) => s.id === shift.id) ||
+                    changed.some((s) => s.new.id === shift.id);
+                if (!alreadyUpdated) {
+                    batch.update(eventRef, { shift: index + 1 });
+                }
+            });
+
+            const meetingShiftRef = doc(db, 'meetings', meetingId);
+
+            batch.update(meetingShiftRef, {
+                [`shiftEvents.${cleanedEventData.shiftEventId}`]: {
+                    name: cleanedEventData.name,
+                    maxShifts: Number(maxShifts),
+                    shifts: newShifts.map((shift) => shift.id),
+                },
+            });
+
+            if (newShifts.length === 0) {
+                batch.update(meetingShiftRef, {
+                    [`shiftEvents.${cleanedEventData.shiftEventId}`]:
+                        deleteField(),
+                });
+                const firstShiftId = prevShifts[0]?.id;
+                const firstShiftRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    firstShiftId
+                );
+                const { shifts, shiftEventId, ...cleanedFirstShiftData } =
+                    cleanedEventData;
+                batch.set(firstShiftRef, cleanedFirstShiftData);
+            } else if (prevShifts.length === 0) {
+                const singleEventRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    eventId
+                );
+
+                const preferencesRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'preferences'
+                );
+
+                const participantsRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'participants'
+                );
+
+                batch.delete(participantsRef);
+                batch.delete(preferencesRef);
+                batch.delete(singleEventRef);
+            }
+
+            await batch.commit();
+
+            return { success: true };
+        }
+
         cleanedEventData.startDate = Timestamp.fromMillis(
             cleanedEventData.startDate
         );
@@ -264,6 +496,9 @@ export const editEvent = async (meetingId, eventData, eventId) => {
 export const deleteEvent = async (meetingId, eventId) => {
     try {
         const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
+
+        // TODO: if shift event, delete all shift events
+        // TODO: remove in meeting shiftEvents property
 
         await deleteEventRecursively(eventRef);
 

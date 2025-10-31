@@ -38,6 +38,7 @@
     gap: 6px;
 }
 
+.add-meeting-container .shift-container label,
 .add-meeting-container .requirements-container label {
     user-select: none;
     display: flex;
@@ -49,6 +50,7 @@
     margin: 10px 0;
 }
 
+.add-meeting-container .shift-container input[type='checkbox'],
 .add-meeting-container .requirements-container input[type='checkbox'] {
     cursor: pointer;
     accent-color: var(--accent-color);
@@ -61,10 +63,26 @@
     border-radius: var(--small-radius);
 }
 
+.add-meeting-container .shift-card .time-container,
 .add-meeting-container .input-container .time-container {
     display: flex;
     align-items: center;
     gap: 12px;
+}
+
+.add-meeting-container .shift-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.add-meeting-container .shift-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--medium-radius);
+    padding: 6px 12px;
 }
 
 @media (max-width: 550px) {

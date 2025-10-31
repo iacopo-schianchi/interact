@@ -16,13 +16,13 @@ export default function TimeSelector({ time, setTime }) {
     const handleHourFocus = (e) => {
         e.target.select();
         setIsEditingHour(true);
-        setHourInput(String(hours12));
+        setHourInput(String(hours12).padStart(2, '0'));
     };
 
     const handleMinuteFocus = (e) => {
         e.target.select();
         setIsEditingMinute(true);
-        setMinuteInput(String(minutes));
+        setMinuteInput(String(minutes).padStart(2, '0'));
     };
 
     const handleHourChange = (e) => {

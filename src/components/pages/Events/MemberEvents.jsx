@@ -42,7 +42,7 @@ export default function MemberEvents() {
                             events={events}
                             userEvents={user.meetings[currentMeeting.id].events}
                             setMeetings={setMeetings}
-                            meetingId={currentMeeting.id}
+                            meeting={currentMeeting}
                         />
                     ) : (
                         <p>No events for this meeting</p>
@@ -89,8 +89,9 @@ export default function MemberEvents() {
 /**
  * Shows events signed up
  */
-function YourEvents({ events, userEvents, meetingId }) {
+function YourEvents({ events, userEvents, meeting }) {
     const { openModal, closeModal } = useModal();
+    const meetingId = meeting.id;
 
     function onCancel(event) {
         closeModal();
@@ -110,20 +111,40 @@ function YourEvents({ events, userEvents, meetingId }) {
                 userEvents[event.id].cancelled == false &&
                 userEvents[event.id].backup == false
         )
-        .map((event) => (
-            <EventCard
-                key={event.id}
-                event={event}
-                actions={
-                    <Button
-                        text="Cancel"
-                        bsIcon="dash-circle"
-                        type="dark"
-                        onClick={() => cancelEvent(event)}
-                    />
-                }
-            />
-        ));
+        .map((eventIn) => {
+            let lastShift = eventIn;
+
+            if (eventIn.shiftEventId) {
+                meeting.events
+                    .filter(
+                        (event) => event.shiftEventId === eventIn.shiftEventId
+                    )
+                    .forEach((e) => {
+                        if (e.shift > lastShift.shift) lastShift = e;
+                    });
+            }
+            const event = eventIn.shiftEventId
+                ? {
+                      ...eventIn,
+                      shiftCount: lastShift.shift,
+                  }
+                : eventIn;
+
+            return (
+                <EventCard
+                    key={event.id}
+                    event={event}
+                    actions={
+                        <Button
+                            text="Cancel"
+                            bsIcon="dash-circle"
+                            type="dark"
+                            onClick={() => cancelEvent(event)}
+                        />
+                    }
+                />
+            );
+        });
 
     return (
         <div className="event-container">
@@ -170,25 +191,45 @@ function OpenEvents({ events }) {
                 return true;
             }
         })
-        .map((event) => (
-            <EventCard
-                key={event.id}
-                event={{
-                    ...event,
-                    name: `${event.name} (${
-                        event.totalSpots - event.participants.length
-                    } open spot)`,
-                }}
-                actions={
-                    <Button
-                        text="Sign up"
-                        bsIcon="person-plus"
-                        type="dark"
-                        onClick={() => signUp(event)}
-                    />
-                }
-            />
-        ));
+        .map((eventIn) => {
+            let lastShift = eventIn;
+
+            if (eventIn.shiftEventId) {
+                meeting.events
+                    .filter(
+                        (event) => event.shiftEventId === eventIn.shiftEventId
+                    )
+                    .forEach((e) => {
+                        if (e.shift > lastShift.shift) lastShift = e;
+                    });
+            }
+            const event = eventIn.shiftEventId
+                ? {
+                      ...eventIn,
+                      shiftCount: lastShift.shift,
+                  }
+                : eventIn;
+
+            return (
+                <EventCard
+                    key={event.id}
+                    event={{
+                        ...event,
+                        name: `${event.name} (${
+                            event.totalSpots - event.participants.length
+                        } open spot)`,
+                    }}
+                    actions={
+                        <Button
+                            text="Sign up"
+                            bsIcon="person-plus"
+                            type="dark"
+                            onClick={() => signUp(event)}
+                        />
+                    }
+                />
+            );
+        });
 
     return (
         <div className="event-container">
@@ -310,7 +351,26 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                 </>
             )}
 
-            {events.map((event) => {
+            {events.map((eventIn) => {
+                let lastShift = eventIn;
+
+                if (eventIn.shiftEventId) {
+                    meeting.events
+                        .filter(
+                            (event) =>
+                                event.shiftEventId === eventIn.shiftEventId
+                        )
+                        .forEach((e) => {
+                            if (e.shift > lastShift.shift) lastShift = e;
+                        });
+                }
+                const event = eventIn.shiftEventId
+                    ? {
+                          ...eventIn,
+                          shiftCount: lastShift.shift,
+                      }
+                    : eventIn;
+
                 const eventPref = preferences?.find(
                     (preference) => preference.eventId === event.id
                 );

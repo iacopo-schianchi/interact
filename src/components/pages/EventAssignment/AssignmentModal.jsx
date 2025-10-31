@@ -12,7 +12,12 @@ export default function AssignmentModal({ meeting }) {
         totalSpots: event?.totalSpots - event?.participants?.length,
         preferences: event.preferences,
     }));
-    let assignedEvents = assignEvents(eventPreferences, meeting.id);
+    let assignedEvents = assignEvents(
+        eventPreferences,
+        meeting.id,
+        meeting.shiftEvents,
+        meeting.events
+    );
     let assignedUserEvents = [];
     let backupUserEvents = [];
 

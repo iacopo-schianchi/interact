@@ -22,6 +22,7 @@
 .event-card .date-container h4,
 .event-card .date-container p {
     color: #f8f8f8;
+    text-align: center;
 }
 
 .event-card .date-container p {

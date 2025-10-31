@@ -20,6 +20,10 @@ export default function AttendanceCard({ meetingId, event }) {
         hour12: true,
     });
 
+    const displayedName = `${event.name}${
+        event.shiftEventId ? ` (shift ${event.shift})` : ''
+    }`;
+
     return (
         <HCard
             style={{
@@ -34,7 +38,7 @@ export default function AttendanceCard({ meetingId, event }) {
         >
             <div className="attendance-card-container">
                 <div>
-                    <h4>{event.name}</h4>
+                    <h4>{displayedName}</h4>
                     <p
                         className={
                             inProgress ? 'in-progress-text' : 'upcoming-text'

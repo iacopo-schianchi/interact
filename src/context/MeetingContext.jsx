@@ -135,18 +135,19 @@ export const MeetingProvider = ({ children }) => {
                                                     m.id === meeting.id
                                                         ? {
                                                               ...m,
-                                                              events: m.events.map(
-                                                                  (e) =>
-                                                                      e.id ===
-                                                                      event.id
-                                                                          ? {
-                                                                                ...e,
-                                                                                participants,
-                                                                                backups,
-                                                                                cancelled,
-                                                                            }
-                                                                          : e
-                                                              ),
+                                                              events:
+                                                                  m?.events?.map(
+                                                                      (e) =>
+                                                                          e.id ===
+                                                                          event.id
+                                                                              ? {
+                                                                                    ...e,
+                                                                                    participants,
+                                                                                    backups,
+                                                                                    cancelled,
+                                                                                }
+                                                                              : e
+                                                                  ) ?? [],
                                                           }
                                                         : m
                                                 )

@@ -42,6 +42,13 @@ export default function EventCard({ event, actions }) {
         .map((officer) => user?.allUserStatistics?.[officer.id]?.name)
         .join(', ');
 
+    let displayedName = event.name;
+    if (user.role !== 'member' && event.shiftCount) {
+        displayedName += ` (${event.shiftCount} shifts)`;
+    } else if (user.role === 'member' && event.shiftCount) {
+        displayedName += ` (shift ${event.shift})`;
+    }
+
     return (
         <HCard>
             <div className="event-card">
@@ -61,7 +68,7 @@ export default function EventCard({ event, actions }) {
                         }`}
                     >
                         <div>
-                            <h4>{event.name}</h4>
+                            <h4>{displayedName}</h4>
                             <p className="large">{event.description}</p>
                         </div>
                         {moreInfo && (

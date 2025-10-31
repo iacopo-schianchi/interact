@@ -300,19 +300,44 @@ export const assignToEvent = (preferences, totalSpots, meetingId) => {
  *  [eventId]: {participants: [uid1, uid2], backups: [uid3]}
  * }
  */
-
-export const assignEvents = (eventPreferencesInput, meetingId) => {
+export const assignEvents = (
+    eventPreferencesInput,
+    meetingId,
+    shiftEvents,
+    events
+) => {
     const eventPreferences = normalizeRankings(eventPreferencesInput);
     const eventAssignment = {};
+    const userShiftEvents = {};
 
     // assign for each event
     for (const event of eventPreferences) {
+        const eventInfo = events.find((e) => e.id === event.eventId);
+        if (eventInfo.shiftEventId) {
+            Object.entries(event.preferences).forEach(([uid, prefs]) => {
+                if (
+                    userShiftEvents?.[eventInfo.shiftEventId]?.[uid] >=
+                    shiftEvents?.[eventInfo.shiftEventId]?.maxShifts
+                ) {
+                    event.preferences[uid] = { ...prefs, rank: -1 };
+                }
+            });
+        }
+
         const { assigned, backups } = assignToEvent(
             event.preferences,
             event.totalSpots,
             meetingId
         );
         eventAssignment[event.eventId] = { participants: assigned, backups };
+        if (eventInfo.shiftEventId) {
+            assigned.forEach((uid) => {
+                userShiftEvents[eventInfo.shiftEventId] =
+                    userShiftEvents[eventInfo.shiftEventId] || {};
+                userShiftEvents[eventInfo.shiftEventId][uid] =
+                    (userShiftEvents[eventInfo.shiftEventId][uid] || 0) + 1;
+            });
+        }
 
         // improve rank of lower ranked events for backups
         for (const b of backups) {
@@ -397,4 +422,35 @@ export const userPreferenceFromEvents = (events, uid) => {
     });
 
     return { preferences, backups };
+};
+
+/**
+ * Gets changes in shifts
+ */
+export const diffShifts = (oldShifts, newShifts) => {
+    const oldMap = new Map(oldShifts.map((s) => [s.id, s]));
+    const newMap = new Map(newShifts.map((s) => [s.id, s]));
+
+    const added = [];
+    const removed = [];
+    const changed = [];
+
+    // added/changed
+    for (const [id, newShift] of newMap) {
+        const oldShift = oldMap.get(id);
+        if (!oldShift) {
+            added.push(newShift);
+        } else if (JSON.stringify(oldShift) !== JSON.stringify(newShift)) {
+            changed.push({ old: oldShift, new: newShift });
+        }
+    }
+
+    // removed
+    for (const [id, oldShift] of oldMap) {
+        if (!newMap.has(id)) {
+            removed.push(oldShift);
+        }
+    }
+
+    return { added, removed, changed };
 };

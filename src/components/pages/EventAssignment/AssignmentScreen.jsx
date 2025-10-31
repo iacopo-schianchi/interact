@@ -11,20 +11,25 @@ export default function AssignmentScreen({ meeting, onBack }) {
 
     const eventPreferences = meeting.events.map((event) => ({
         eventId: event.id,
-        totalSpots: event.totalSpots - event.participants.length,
+        totalSpots: event.totalSpots - (event?.participants?.length ?? 0),
         preferences: event.preferences,
     }));
-    let assignedEvents = assignEvents(eventPreferences, meeting.id);
+    let assignedEvents = assignEvents(
+        eventPreferences,
+        meeting.id,
+        meeting.shiftEvents,
+        meeting.events
+    );
     meeting.events.forEach(
         (event) =>
             (assignedEvents[event.id] = {
                 participants: [
                     ...assignedEvents[event.id].participants,
-                    ...event.participants.map((p) => p.id),
+                    ...(event?.participants?.map((p) => p.id) ?? []),
                 ],
                 backups: [
                     ...assignedEvents[event.id].backups,
-                    ...event.backups.map((p) => p.id),
+                    ...(event?.backups?.map((p) => p.id) ?? []),
                 ],
             })
     );

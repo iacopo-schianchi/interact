@@ -14,6 +14,7 @@ export default function EditParticipationModal({
     event,
     onClose,
     onUpdatedParticipants,
+    shifts = [],
 }) {
     const [participants, setParticipants] = useState(event?.participants ?? []);
     const [backups, setBackups] = useState(event?.backups ?? []);
