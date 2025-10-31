@@ -51,7 +51,11 @@ export default function MemberEvents() {
                         Open events
                     </h1>
                     {(events?.length ?? 0) > 0 && (
-                        <OpenEvents events={events} setMeetings={setMeetings} />
+                        <OpenEvents
+                            events={events}
+                            setMeetings={setMeetings}
+                            meeting={currentMeeting}
+                        />
                     )}
                 </>
             );
@@ -160,7 +164,7 @@ function YourEvents({ events, userEvents, meeting }) {
 /**
  * Shows open events
  */
-function OpenEvents({ events }) {
+function OpenEvents({ events, meeting }) {
     const { openModal } = useModal();
 
     function signUp(event) {
@@ -195,8 +199,8 @@ function OpenEvents({ events }) {
             let lastShift = eventIn;
 
             if (eventIn.shiftEventId) {
-                meeting.events
-                    .filter(
+                meeting?.events
+                    ?.filter(
                         (event) => event.shiftEventId === eventIn.shiftEventId
                     )
                     .forEach((e) => {
@@ -211,9 +215,6 @@ function OpenEvents({ events }) {
                 : eventIn;
 
             let displayName = event.name;
-            if (event.shiftEventId) {
-                displayName += ` (shift ${event.shift})`;
-            }
             const openSpots = event.totalSpots - event.participants.length;
             displayName += ` (${openSpots} open ${
                 openSpots === 1 ? 'spot' : 'spots'

@@ -41,19 +41,27 @@ export default function AssignmentModal({ meeting }) {
                 </p>
                 <h4>Assigned events</h4>
                 <ol>
-                    {assignedUserEvents.map((eventId) => (
-                        <li>
-                            {meeting.events.find((e) => e.id === eventId).name}
-                        </li>
-                    ))}
+                    {assignedUserEvents.map((eventId) => {
+                        const event = meeting.events.find(
+                            (e) => e.id === eventId
+                        );
+                        const displayName = `${event.name}${
+                            event.shiftEventId ? ` (shift ${event.shift})` : ''
+                        }`;
+                        return <li>{displayName}</li>;
+                    })}
                 </ol>
                 <h4>Backup events</h4>
                 <ol>
-                    {backupUserEvents.map((eventId) => (
-                        <li>
-                            {meeting.events.find((e) => e.id === eventId).name}
-                        </li>
-                    ))}
+                    {backupUserEvents.map((eventId) => {
+                        const event = meeting.events.find(
+                            (e) => e.id === eventId
+                        );
+                        const displayName = `${event.name}${
+                            event.shiftEventId ? ` (shift ${event.shift})` : ''
+                        }`;
+                        return <li>{displayName}</li>;
+                    })}
                 </ol>
             </div>
         </Modal>

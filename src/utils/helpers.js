@@ -316,8 +316,9 @@ export const assignEvents = (
         if (eventInfo.shiftEventId) {
             Object.entries(event.preferences).forEach(([uid, prefs]) => {
                 if (
+                    shiftEvents?.[eventInfo.shiftEventId]?.maxShifts !== null &&
                     userShiftEvents?.[eventInfo.shiftEventId]?.[uid] >=
-                    shiftEvents?.[eventInfo.shiftEventId]?.maxShifts
+                        shiftEvents?.[eventInfo.shiftEventId]?.maxShifts
                 ) {
                     event.preferences[uid] = { ...prefs, rank: -1 };
                 }
