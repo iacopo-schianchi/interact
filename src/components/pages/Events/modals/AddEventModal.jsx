@@ -29,6 +29,10 @@ export default function AddEventModal({
             id: shift.id,
             startDate: new Date(shift.startDate),
             endDate: new Date(shift.endDate),
+            eventCount:
+                String(shift.eventCount) ?? String(event?.eventCount) ?? '1',
+            totalSpots:
+                String(shift.totalSpots) ?? String(event?.totalSpots) ?? '',
         })) || []
     );
     const [maxShifts, setMaxShifts] = useState(
@@ -132,6 +136,10 @@ export default function AddEventModal({
                     id: shift.id,
                     startDate: new Date(shift.startDate),
                     endDate: new Date(shift.endDate),
+                    eventCount: Number(shift.eventCount),
+                    totalSpots: !isNaN(Number(shift.totalSpots))
+                        ? Number(shift.totalSpots)
+                        : 0,
                 })) ?? []
             );
             if (!success) {
@@ -185,6 +193,7 @@ export default function AddEventModal({
                     id: uuidv4(),
                     startDate: eventData.startDate,
                     endDate: eventData.endDate,
+                    eventCount: String(eventData.eventCount) ?? '1',
                 },
             ];
         });
@@ -338,7 +347,6 @@ export default function AddEventModal({
                         handleChange('supervisors', e.target.value)
                     }
                 />
-
                 <Input
                     label="Event count"
                     placeholder="Events awarded"
@@ -442,7 +450,25 @@ export default function AddEventModal({
                 <div className="shift-container">
                     {shifts.map((shift, i) => (
                         <div className="shift-card">
-                            <p className="large">Shift {i + 1}</p>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    width: '100%',
+                                }}
+                            >
+                                <p className="large">
+                                    <strong>Shift {i + 1}</strong>
+                                </p>
+
+                                <button
+                                    className="close-button"
+                                    onClick={() => removeShift(shift.id)}
+                                >
+                                    <i className="bi bi-x"></i>
+                                </button>
+                            </div>
                             <div className="time-container">
                                 <TimeSelector
                                     time={shift.startDate}
@@ -466,12 +492,40 @@ export default function AddEventModal({
                                     }
                                 />
                             </div>
-                            <button
-                                className="close-button"
-                                onClick={() => removeShift(shift.id)}
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    gap: 12,
+                                    flexWrap: 'wrap',
+                                }}
                             >
-                                <i className="bi bi-x"></i>
-                            </button>
+                                <Input
+                                    label="Event count"
+                                    placeholder="Events awarded"
+                                    value={shift.eventCount}
+                                    type="number"
+                                    onChange={(e) =>
+                                        handleShiftChange(
+                                            shift.id,
+                                            'eventCount',
+                                            e.target.value
+                                        )
+                                    }
+                                />
+                                <Input
+                                    label="Spots"
+                                    placeholder="Total spots"
+                                    value={shift.totalSpots}
+                                    type="number"
+                                    onChange={(e) =>
+                                        handleShiftChange(
+                                            shift.id,
+                                            'totalSpots',
+                                            e.target.value
+                                        )
+                                    }
+                                />
+                            </div>
                         </div>
                     ))}
                     <Button text="Add shift" bsIcon="plus" onClick={addShift} />

@@ -185,6 +185,7 @@ export const createEvent = async (meetingId, eventDataIn, eventUUID) => {
                     ...eventData,
                     startDate: Timestamp.fromMillis(shift.startDate),
                     endDate: Timestamp.fromMillis(shift.endDate),
+                    totalSpots: Number(shift.totalSpots),
                     shift: i + 1,
                     shiftEventId: eventUUID,
                 };
@@ -227,9 +228,6 @@ export const createEvent = async (meetingId, eventDataIn, eventUUID) => {
         }
 
         const eventRef = doc(db, 'meetings', meetingId, 'events', eventUUID);
-
-        // TODO: create all shift events
-        // TODO: create shifts in meeting shiftEvents property
 
         const preferencesRef = doc(
             collection(eventRef, 'participationInfo'),
@@ -285,6 +283,8 @@ export const editEvent = async (
             id: shift.id,
             startDate: new Date(shift.startDate),
             endDate: new Date(shift.endDate),
+            eventCount: Number(shift.eventCount),
+            totalSpots: Number(shift.totalSpots),
         }));
 
         if (newShifts.length > 0 || prevShifts.length > 0) {
@@ -389,7 +389,10 @@ export const editEvent = async (
                     added.some((s) => s.id === shift.id) ||
                     changed.some((s) => s.new.id === shift.id);
                 if (!alreadyUpdated) {
-                    batch.update(eventRef, { shift: index + 1 });
+                    batch.update(eventRef, {
+                        ...cleanedEventData,
+                        shift: index + 1,
+                    });
                 }
             });
 
@@ -506,6 +509,19 @@ export const deleteEvent = async (meetingId, event) => {
                     'events',
                     shift.id
                 );
+
+                const preferencesRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'preferences'
+                );
+
+                const participantsRef = doc(
+                    collection(eventRef, 'participationInfo'),
+                    'participants'
+                );
+
+                batch.delete(participantsRef);
+                batch.delete(preferencesRef);
                 batch.delete(eventRef);
             });
 

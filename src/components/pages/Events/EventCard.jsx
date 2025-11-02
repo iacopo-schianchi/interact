@@ -54,8 +54,8 @@ export default function EventCard({ event, actions }) {
             <div className="event-card">
                 <div className="date-container">
                     <div>
-                        <h4>{weekday}</h4>
-                        <p>{startDate}</p>
+                        <h4 style={{ textAlign: 'center' }}>{weekday}</h4>
+                        <p style={{ textAlign: 'center' }}>{startDate}</p>
                     </div>
                     <p>
                         {startTime} - {endTime}

@@ -390,6 +390,10 @@ function Meeting({
                                         ) : (
                                             <></>
                                         )}
+                                        {user.role === 'sponsor' &&
+                                            !meeting.ended &&
+                                            event.shiftEventId &&
+                                            attendButton}
                                     </>
                                 }
                             />
