@@ -170,7 +170,7 @@ export default function ReorderEventModal({
             ) : (
                 backups.map((backup) => {
                     const event = events.find((e) => e.id === backup.eventId);
-                    const diasplayName = `${event.name}${
+                    const displayName = `${event.name}${
                         event.shiftEventId ? ` (shift ${event.shift})` : ''
                     }`;
 
