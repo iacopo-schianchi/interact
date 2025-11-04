@@ -435,7 +435,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                 );
 
                 let meetsRequirements =
-                    userStatistics.events >= event.minEvents;
+                    (userStatistics?.events ?? 0) >= event.minEvents;
                 if (lastMeeting)
                     meetsRequirements = meetsEventRequirements(
                         event,
