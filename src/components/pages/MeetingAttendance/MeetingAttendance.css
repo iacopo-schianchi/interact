@@ -1,0 +1,41 @@
+.meeting-attendance {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100vh;
+}
+
+.meeting-attendance .member-container {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.meeting-attendance .member-card {
+    padding: 5px 5px 5px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: var(--medium-radius);
+    border-style: solid;
+    border-color: var(--border-color);
+    border-width: 1px;
+    gap: 5px;
+    width: fit-content;
+}
+
+.meeting-attendance .member-card button {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: var(--body-text-color);
+    transition: color 0.15s;
+    padding: 0.2rem 0.2rem;
+    border-radius: var(--small-radius);
+}
+
+.meeting-attendance .member-card button:hover {
+    color: var(--accent-color);
+    background: #f5f5f5;
+}

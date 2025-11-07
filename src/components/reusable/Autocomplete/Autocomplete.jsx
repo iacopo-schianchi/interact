@@ -22,7 +22,7 @@ export default function Autocomplete({
         const lowerVal = val.toLowerCase();
         const matches = options.filter((opt) =>
             opt.searchTerms.some((term) =>
-                term.toLowerCase().includes(lowerVal)
+                term?.toLowerCase()?.includes(lowerVal)
             )
         );
         setFiltered(matches.slice(0, 4));

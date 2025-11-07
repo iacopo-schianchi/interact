@@ -94,7 +94,7 @@ export default function EventAttendance() {
             )
         );
         closeModal();
-        navigate('/1');
+        navigate('/2');
     }
 
     function confirmEnd() {
@@ -128,7 +128,7 @@ export default function EventAttendance() {
     return (
         <div className="event-attendance page">
             <div className="header">
-                <button className="back-button" onClick={() => navigate('/1')}>
+                <button className="back-button" onClick={() => navigate('/2')}>
                     <i
                         className="bi bi-arrow-left"
                         style={{ fontSize: 30 }}

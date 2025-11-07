@@ -12,6 +12,7 @@ import EventAttendance from '../pages/Attendance/EventAttendance';
 import MemberStatistics from '../pages/Statistics/MemberStatistics';
 import OfficerStatistics from '../pages/Statistics/OfficerStatistics';
 import SponsorSettings from '../pages/SponsorSettings/SponsorSettings';
+import MeetingAttendance from '../pages/MeetingAttendance/MeetingAttendance';
 
 export default function AuthenticatedRouter() {
     const { user } = useUser();
@@ -33,7 +34,11 @@ export default function AuthenticatedRouter() {
                 component: <EventsRouter />,
             },
             {
-                title: 'Attendance',
+                title: 'Meeting Attendance',
+                component: <MeetingAttendance />,
+            },
+            {
+                title: 'Event Attendance',
                 component: <Attendance />,
             },
             {
@@ -47,7 +52,11 @@ export default function AuthenticatedRouter() {
                 component: <EventsRouter />,
             },
             {
-                title: 'Attendance',
+                title: 'Meeting Attendance',
+                component: <MeetingAttendance />,
+            },
+            {
+                title: 'Event Attendance',
                 component: <Attendance />,
             },
             {

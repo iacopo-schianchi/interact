@@ -747,3 +747,19 @@ export const getEventPreferences = async (meetingId, events) => {
         return { success: false, message: msg };
     }
 };
+
+export const saveMeetingAttendance = async (meetingId, present) => {
+    try {
+        const meetingRef = doc(db, 'meetings', meetingId);
+
+        await updateDoc(meetingRef, {
+            attendance: present,
+        });
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error saving meeting attendance: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
+    }
+};

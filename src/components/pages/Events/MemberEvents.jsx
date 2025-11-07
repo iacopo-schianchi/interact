@@ -62,6 +62,19 @@ export default function MemberEvents() {
             return;
         }
 
+        if (!currentMeeting.attendance.includes(auth.currentUser.uid)) {
+            setPageContent(
+                <>
+                    <h1>You can only sign up for events at the meeting.</h1>
+                    <p style={{ marginTop: 10 }}>
+                        If you are at the meeting, make sure you added yourself
+                        to the attendance list.
+                    </p>
+                </>
+            );
+            return;
+        }
+
         setPageContent(
             <>
                 <h1 style={{ marginBottom: 20 }}>Choose your events</h1>

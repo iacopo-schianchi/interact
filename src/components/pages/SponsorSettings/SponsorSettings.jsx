@@ -51,8 +51,8 @@ export default function SponsorSettings() {
                       </div>
                   ),
                   searchTerms: [
-                      info.name.toLowerCase(),
-                      info.email.toLowerCase(),
+                      info?.name?.toLowerCase(),
+                      info?.email?.toLowerCase(),
                   ],
               }))
               .filter(
