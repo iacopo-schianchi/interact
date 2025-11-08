@@ -12,6 +12,7 @@ export default function Input({
     multiline = false,
     type = 'text',
     style = {},
+    onKeyDown = () => {},
 }) {
     return (
         <div className="input-container" style={style}>
@@ -22,6 +23,7 @@ export default function Input({
                     placeholder={placeholder}
                     onChange={onChange}
                     className="input"
+                    onKeyDown={onKeyDown}
                 />
             ) : bsIcon ? (
                 <div className="icon-input-container" style={style}>
@@ -34,6 +36,7 @@ export default function Input({
                         type={type}
                         placeholder={placeholder}
                         className="icon-input"
+                        onKeyDown={onKeyDown}
                         onChange={onChange}
                     />
                 </div>
@@ -45,6 +48,7 @@ export default function Input({
                     placeholder={placeholder}
                     className="input"
                     onChange={onChange}
+                    onKeyDown={onKeyDown}
                 />
             )}
         </div>

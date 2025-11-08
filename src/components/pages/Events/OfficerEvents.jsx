@@ -7,6 +7,7 @@ import {
     deleteMeeting,
     editMeetingDate,
     endMeeting,
+    getEventPreferences,
 } from '../../../requests/meetingRequests';
 import { removeOfficer, signUpForEvent } from '../../../requests/userRequests';
 import Button from '../../reusable/Button/Button';
@@ -55,7 +56,7 @@ export default function OfficerEvents() {
             />
         );
 
-    if (scanning?.meeting && scanning?.lastMeeting) {
+    if (scanning?.meeting) {
         return (
             <QRScanner
                 events={scanning.meeting.events}
@@ -76,7 +77,10 @@ export default function OfficerEvents() {
     return (
         <div className="page officer-events">
             <h1>Meetings</h1>
-            <p>Add events under the meetings you want them to be visible in</p>
+            <p>
+                Add events to the meetings where you would like them to be
+                visible.
+            </p>
             {meetings?.map(
                 (meeting, i) =>
                     meeting.events && (
@@ -206,7 +210,22 @@ function Meeting({
     }
 
     async function onEndMeeting() {
-        const eventPreferences = meeting.events.map((event) => ({
+        const newMeeting = { ...meeting };
+
+        const newEvents = await getEventPreferences(meeting.id, meeting.events);
+
+        if (!newEvents || newEvents.success == false) {
+            pushToast({
+                title: 'Unable to assign events',
+                body: 'An error occurred while getting the latest member preferences',
+                cancelMs: 4000,
+                bsIcon: 'exclamation-circle-fill',
+            });
+            return;
+        }
+        newMeeting.events = newEvents;
+
+        const eventPreferences = newMeeting.events.map((event) => ({
             eventId: event.id,
             totalSpots: event.totalSpots - event.participants.length,
             preferences: event.preferences,
@@ -214,16 +233,16 @@ function Meeting({
 
         const eventAssignments = assignEvents(
             eventPreferences,
-            meeting.id,
-            meeting.shiftEvents,
-            meeting.events
+            newMeeting.id,
+            newMeeting.shiftEvents,
+            newMeeting.events
         );
 
         openModal(
             <EndMeetingModal
                 assignment={eventAssignments}
                 onSend={() => confirmEndMeeting(eventAssignments)}
-                events={meeting.events}
+                events={newMeeting.events}
             />
         );
     }
@@ -391,7 +410,6 @@ function Meeting({
                                             <></>
                                         )}
                                         {user.role === 'sponsor' &&
-                                            !meeting.ended &&
                                             event.shiftEventId &&
                                             attendButton}
                                     </>

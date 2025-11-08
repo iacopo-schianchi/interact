@@ -1,37 +1,82 @@
+import { useEffect, useState } from 'react';
 import { auth } from '../../../firebase';
 import { assignEvents } from '../../../utils/helpers';
 import Modal from '../../reusable/Modal/Modal';
 import './AssignmentModal.css';
+import { getEventPreferences } from '../../../requests/meetingRequests';
+import { useToast } from '../../../context/ToastContext';
+import { useMeeting } from '../../../context/MeetingContext';
 
 /**
  * Shows the events a user would get/be backup for
  */
 export default function AssignmentModal({ meeting }) {
-    const eventPreferences = meeting.events.map((event) => ({
-        eventId: event.id,
-        totalSpots: event?.totalSpots - event?.participants?.length,
-        preferences: event.preferences,
-    }));
-    let assignedEvents = assignEvents(
-        eventPreferences,
-        meeting.id,
-        meeting.shiftEvents,
-        meeting.events
-    );
-    let assignedUserEvents = [];
-    let backupUserEvents = [];
+    const { pushToast } = useToast();
+    const { setMeetings } = useMeeting();
+    const [assignedUserEvents, setAssignedUserEvents] = useState([]);
+    const [backupUserEvents, setBackupUserEvents] = useState([]);
 
-    meeting.events.forEach((event) => {
-        if (
-            assignedEvents[event.id].participants.includes(auth.currentUser.uid)
-        ) {
-            assignedUserEvents.push(event.id);
-        } else if (
-            assignedEvents[event.id].backups.includes(auth.currentUser.uid)
-        ) {
-            backupUserEvents.push(event.id);
-        }
-    });
+    useEffect(() => {
+        (async () => {
+            if (!meeting) return;
+
+            const newMeeting = { ...meeting };
+
+            const newEvents = await getEventPreferences(
+                meeting.id,
+                meeting.events
+            );
+
+            if (!newEvents || newEvents.success == false) {
+                pushToast({
+                    title: 'Unable to assign events',
+                    body: 'An error occurred while getting the latest member preferences',
+                    cancelMs: 4000,
+                    bsIcon: 'exclamation-circle-fill',
+                });
+                return;
+            }
+            newMeeting.events = newEvents;
+
+            const eventPreferences = newMeeting.events.map((event) => ({
+                eventId: event.id,
+                totalSpots: event?.totalSpots - event?.participants?.length,
+                preferences: event.preferences,
+            }));
+
+            const assignedEvents = assignEvents(
+                eventPreferences,
+                newMeeting.id,
+                newMeeting.shiftEvents,
+                newMeeting.events
+            );
+
+            const assigned = [];
+            const backups = [];
+
+            newMeeting.events.forEach((event) => {
+                if (
+                    assignedEvents[event.id].participants.includes(
+                        auth.currentUser.uid
+                    )
+                ) {
+                    assigned.push(event.id);
+                } else if (
+                    assignedEvents[event.id].backups.includes(
+                        auth.currentUser.uid
+                    )
+                ) {
+                    backups.push(event.id);
+                }
+            });
+
+            setMeetings((prev) =>
+                prev.map((m) => (m.id === newMeeting.id ? newMeeting : m))
+            );
+            setAssignedUserEvents(assigned);
+            setBackupUserEvents(backups);
+        })();
+    }, [meeting]);
 
     return (
         <Modal title="Hypothetical events">

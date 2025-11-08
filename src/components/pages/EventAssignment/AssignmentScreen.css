@@ -1,5 +1,4 @@
 .assignment-screen {
-    padding: var(--page-padding);
     display: flex;
     flex-direction: column;
     gap: 20px;

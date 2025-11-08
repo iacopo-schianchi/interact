@@ -28,11 +28,21 @@ export default function Autocomplete({
         setFiltered(matches.slice(0, 4));
     };
 
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && filtered.length > 0) {
+            onSelect(filtered[0]);
+            setQuery('');
+            setFiltered([]);
+            e.preventDefault();
+        }
+    };
+
     return (
         <div className="autocomplete">
             <Input
                 value={query}
                 onChange={(e) => handleChange(e.target.value)}
+                onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 bsIcon={bsIcon}
             />

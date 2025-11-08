@@ -111,30 +111,31 @@ export function subscribeToEventParticipation(
         )
     );
 
-    if (role === 'officer' || role === 'sponsor') {
-        const preferencesDocRef = doc(
-            db,
-            'meetings',
-            meetingId,
-            'events',
-            eventId,
-            'participationInfo',
-            'preferences'
-        );
+    // Removed to decrease reads
+    // if (role === 'sponsor') {
+    //     const preferencesDocRef = doc(
+    //         db,
+    //         'meetings',
+    //         meetingId,
+    //         'events',
+    //         eventId,
+    //         'participationInfo',
+    //         'preferences'
+    //     );
 
-        unsubscribers.push(
-            onSnapshot(
-                preferencesDocRef,
-                (snap) => {
-                    onUpdate({
-                        type: 'preferences',
-                        data: snap.exists() ? snap.data() : {},
-                    });
-                },
-                onError
-            )
-        );
-    }
+    //     unsubscribers.push(
+    //         onSnapshot(
+    //             preferencesDocRef,
+    //             (snap) => {
+    //                 onUpdate({
+    //                     type: 'preferences',
+    //                     data: snap.exists() ? snap.data() : {},
+    //                 });
+    //             },
+    //             onError
+    //         )
+    //     );
+    // }
 
     return () => unsubscribers.forEach((unsub) => unsub());
 }

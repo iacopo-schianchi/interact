@@ -1,43 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUser } from '../../../context/UserContext';
 import { assignEvents } from '../../../utils/helpers';
 import './AssignmentScreen.css';
+import { getEventPreferences } from '../../../requests/meetingRequests';
+import Spinner from '../../reusable/Spinner/Spinner';
+import Button from '../../reusable/Button/Button';
+import { useMeeting } from '../../../context/MeetingContext';
 
 export default function AssignmentScreen({ meeting, onBack }) {
     const { user } = useUser();
+    const { setMeetings } = useMeeting();
     const [eventsVisible, setEventsVisible] = useState(
         Object.fromEntries(meeting.events.map((event) => [event.id, true]))
     );
+    const [loading, setLoading] = useState(false);
+    const [assignedEvents, setAssignedEvents] = useState({});
 
-    const eventPreferences = meeting.events.map((event) => ({
-        eventId: event.id,
-        totalSpots: event.totalSpots - (event?.participants?.length ?? 0),
-        preferences: event.preferences,
-    }));
-    let assignedEvents = assignEvents(
-        eventPreferences,
-        meeting.id,
-        meeting.shiftEvents,
-        meeting.events
-    );
-    meeting.events.forEach(
-        (event) =>
-            (assignedEvents[event.id] = {
-                participants: [
-                    ...assignedEvents[event.id].participants,
-                    ...(event?.participants?.map((p) => p.id) ?? []),
-                ],
-                backups: [
-                    ...assignedEvents[event.id].backups,
-                    ...(event?.backups?.map((p) => p.id) ?? []),
-                ],
-            })
-    );
+    async function refetchPreferences() {
+        setLoading(true);
+
+        const newMeeting = { ...meeting };
+        if (!newMeeting) return;
+
+        const newEvents = await getEventPreferences(meeting.id, meeting.events);
+        newMeeting.events = newEvents;
+
+        const eventPreferences = newMeeting.events.map((event) => ({
+            eventId: event.id,
+            totalSpots: event.totalSpots - (event?.participants?.length ?? 0),
+            preferences: event.preferences,
+        }));
+        let assignedEvents = assignEvents(
+            eventPreferences,
+            newMeeting.id,
+            newMeeting.shiftEvents,
+            newMeeting.events
+        );
+        newMeeting.events.forEach(
+            (event) =>
+                (assignedEvents[event.id] = {
+                    participants: [
+                        ...assignedEvents[event.id].participants,
+                        ...(event?.participants?.map((p) => p.id) ?? []),
+                    ],
+                    backups: [
+                        ...assignedEvents[event.id].backups,
+                        ...(event?.backups?.map((p) => p.id) ?? []),
+                    ],
+                })
+        );
+
+        setAssignedEvents(assignedEvents);
+        setMeetings((prev) =>
+            prev.map((m) => (m.id === newMeeting.id ? newMeeting : m))
+        );
+        setLoading(false);
+    }
+
+    useEffect(() => {
+        (async () => await refetchPreferences())();
+    }, []);
 
     if (!user?.allUserStatistics) return;
 
     return (
-        <div className="assignment-screen">
+        <div className="assignment-screen page">
+            {loading && <Spinner text="Loading preferences..." />}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <button
                     style={{
@@ -57,6 +85,13 @@ export default function AssignmentScreen({ meeting, onBack }) {
                     end now
                 </p>
             </div>
+            <Button
+                text="Reload"
+                bsIcon="arrow-clockwise"
+                onClick={refetchPreferences}
+                type="dark"
+                customStyles={{ width: 'fit-content' }}
+            />
 
             {Object.entries(assignedEvents).map(
                 ([eventId, { participants, backups }]) => {
