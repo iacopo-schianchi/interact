@@ -121,7 +121,8 @@ export default function SponsorSettings() {
     }
 
     async function onUpdateOfficers() {
-        const { success, message } = await updateOfficers(officers);
+        const authToken = await auth.currentUser.getIdToken(true);
+        const { success, message } = await updateOfficers(officers, authToken);
         if (!success) {
             pushToast({
                 title: 'Unable to update officers',

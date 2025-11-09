@@ -455,3 +455,66 @@ export const diffShifts = (oldShifts, newShifts) => {
 
     return { added, removed, changed };
 };
+
+async function compressImage(file, maxSizeKB = 700, maxWidth = 2048) {
+    if (!file.type.startsWith('image/')) {
+        throw new Error('File is not an image');
+    }
+
+    const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+
+    const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = dataUrl;
+    });
+
+    let { width, height } = img;
+    if (width > maxWidth) {
+        height = (maxWidth / width) * height;
+        width = maxWidth;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    let quality = 1;
+    let blob = await new Promise((res) =>
+        canvas.toBlob(res, 'image/jpeg', quality)
+    );
+
+    while (blob.size / 1024 > maxSizeKB && quality > 0.1) {
+        quality -= 0.005;
+        blob = await new Promise((res) =>
+            canvas.toBlob(res, 'image/jpeg', quality)
+        );
+    }
+
+    return new File([blob], file.name, { type: blob.type });
+}
+
+export async function compressAllImages(files) {
+    const compressedFiles = [];
+    for (const file of files) {
+        try {
+            const compressed = await compressImage(file);
+            compressedFiles.push(compressed);
+        } catch (err) {
+            console.warn(
+                'Skipping file (not an image or error):',
+                file.name,
+                err
+            );
+        }
+    }
+    return compressedFiles;
+}

@@ -19,6 +19,7 @@ const Button = forwardRef(
             iconAlignment = 'left',
             size = '',
             customStyles,
+            disabled = false,
         },
         ref
     ) => {
@@ -33,6 +34,7 @@ const Button = forwardRef(
                 className={`button ${size} ${type}`}
                 style={customStyles}
                 onClick={onClick}
+                disabled={disabled}
             >
                 {iconAlignment === 'left' && computedIcon}
                 {text}

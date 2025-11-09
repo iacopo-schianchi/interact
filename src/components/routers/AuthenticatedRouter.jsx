@@ -13,6 +13,8 @@ import MemberStatistics from '../pages/Statistics/MemberStatistics';
 import OfficerStatistics from '../pages/Statistics/OfficerStatistics';
 import SponsorSettings from '../pages/SponsorSettings/SponsorSettings';
 import MeetingAttendance from '../pages/MeetingAttendance/MeetingAttendance';
+import EventPictures from '../pages/EventPictures/EventPictures';
+import OfficerEventPictures from '../pages/EventPictures/OfficerEventPictures';
 
 export default function AuthenticatedRouter() {
     const { user } = useUser();
@@ -22,6 +24,10 @@ export default function AuthenticatedRouter() {
             {
                 title: 'Events',
                 component: <EventsRouter />,
+            },
+            {
+                title: 'Event Pictures',
+                component: <EventPictures />,
             },
             {
                 title: 'Statistics',
@@ -34,12 +40,16 @@ export default function AuthenticatedRouter() {
                 component: <EventsRouter />,
             },
             {
-                title: 'Meeting Attendance',
+                title: 'Attendance',
                 component: <MeetingAttendance />,
             },
             {
                 title: 'Event Attendance',
                 component: <Attendance />,
+            },
+            {
+                title: 'Pictures',
+                component: <OfficerEventPictures />,
             },
             {
                 title: 'Statistics',
@@ -52,12 +62,16 @@ export default function AuthenticatedRouter() {
                 component: <EventsRouter />,
             },
             {
-                title: 'Meeting Attendance',
+                title: 'Attendance',
                 component: <MeetingAttendance />,
             },
             {
                 title: 'Event Attendance',
                 component: <Attendance />,
+            },
+            {
+                title: 'Pictures',
+                component: <OfficerEventPictures />,
             },
             {
                 title: 'Statistics',

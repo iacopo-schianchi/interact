@@ -109,6 +109,22 @@ select {
     padding: 5px;
 }
 
+.close-button {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: var(--body-text-color);
+    transition: color 0.15s;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--small-radius);
+}
+
+.close-button:hover {
+    color: var(--accent-color);
+    background: #f5f5f5;
+}
+
 /*
 Mobile styles
 */

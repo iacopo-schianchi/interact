@@ -9,6 +9,8 @@ import {
 } from 'firebase/firestore';
 import { getClubYear } from '../utils/helpers';
 
+const dbUrl = 'https://interact-946ae-default-rtdb.firebaseio.com';
+
 export const getRoles = async () => {
     try {
         const rolesRef = doc(db, 'roles', 'ids');
@@ -334,11 +336,25 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
     }
 }
 
-export async function updateOfficers(officers) {
+export async function updateOfficers(officers, authToken) {
     try {
         const payload = Object.fromEntries(
             officers.map((officer) => [officer, true])
         );
+
+        const url = `${dbUrl}/roles/officers.json?auth=${authToken}`;
+
+        const res = await fetch(url, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+            return { success: false, message: 'Error updating officers' };
+        }
 
         const settingsRef = doc(db, 'roles', 'ids');
         await updateDoc(settingsRef, { officers: payload });

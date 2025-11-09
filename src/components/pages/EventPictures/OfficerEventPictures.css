@@ -1,0 +1,45 @@
+.officer-event-pictures .image-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.officer-event-pictures .image-grid img {
+    height: 200px;
+    border-radius: var(--medium-radius);
+}
+
+.officer-event-pictures .collapsible-container {
+    display: flex;
+}
+
+.officer-event-pictures .collapsible-container .collapsible {
+    padding: 10px;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+.officer-event-pictures .meeting-content {
+    padding-left: 30px;
+}
+
+.officer-event-pictures .event-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 10px 0;
+    padding-left: 60px;
+}
+
+.officer-event-pictures .user-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.officer-event-pictures .user-name-container {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}

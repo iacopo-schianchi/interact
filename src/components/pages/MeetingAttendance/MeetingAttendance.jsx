@@ -18,7 +18,11 @@ export default function MeetingAttendance() {
     let currentMeeting = null;
     if (meetings) {
         for (const meeting of meetings) {
-            if (meeting.date < (currentMeeting?.date ?? Infinity)) {
+            if (
+                !meeting.ended &&
+                meeting.date < (currentMeeting?.date ?? Infinity) &&
+                meeting.date < Date.now()
+            ) {
                 currentMeeting = meeting;
             }
         }
@@ -118,7 +122,7 @@ export default function MeetingAttendance() {
         }
     }
 
-    if (currentMeeting?.ended) {
+    if (currentMeeting == null || currentMeeting?.ended) {
         return (
             <div className="page">
                 <h1>No meeting in progress</h1>
