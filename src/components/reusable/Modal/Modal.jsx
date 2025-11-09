@@ -33,7 +33,7 @@ export default function Modal({
         >
             <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <header className="modal-header">
-                    <h2>{title}</h2>
+                    {typeof title == 'string' ? <h2>{title}</h2> : title}
                     {cancellable && (
                         <button className="close-button" onClick={handleClose}>
                             <i className="bi bi-x-lg"></i>

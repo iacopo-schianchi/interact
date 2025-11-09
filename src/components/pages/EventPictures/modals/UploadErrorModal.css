@@ -1,0 +1,9 @@
+.upload-error-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.upload-error-title i {
+    color: var(--accent-color);
+}

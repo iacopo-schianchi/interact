@@ -8,11 +8,14 @@ import { uploadImages } from '../../../requests/imageRequests';
 import { compressAllImages } from '../../../utils/helpers';
 import { useUser } from '../../../context/UserContext';
 import { useToast } from '../../../context/ToastContext';
+import { useModal } from '../../../context/ModalContext';
+import UploadErrorModal from './modals/UploadErrorModal';
 
 export default function EventPictures() {
     const { meetings } = useMeeting();
     const { user } = useUser();
     const { pushToast } = useToast();
+    const { openModal } = useModal();
     const [eventId, setEventId] = useState(null);
     const [uploadingImages, setUploadingImages] = useState(false);
     const [files, setFiles] = useState([]);
@@ -56,6 +59,7 @@ export default function EventPictures() {
     const onUploadImages = async () => {
         try {
             setUploadingImages(true);
+
             const authToken = await auth.currentUser.getIdToken(true);
 
             const compressedFiles = await compressAllImages(files);
@@ -85,6 +89,11 @@ export default function EventPictures() {
                 cancelMs: 4000,
                 bsIcon: 'exclamation-circle-fill',
             });
+            openModal(
+                <UploadErrorModal
+                    event={currentMeeting.events.find((e) => e.id == eventId)}
+                />
+            );
         } finally {
             setUploadingImages(false);
         }
