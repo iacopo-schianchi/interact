@@ -41,12 +41,14 @@ export default function ShiftParticipantsModal({
         <Modal title={`Participants for ${event.name}`}>
             <p>Select a shift</p>
             <div className="shift-button-container">
-                {shifts.map((shift) => (
-                    <Button
-                        text={`Shift ${shift.shift}`}
-                        onClick={() => setAddingParticipantShift(shift)}
-                    />
-                ))}
+                {shifts
+                    .sort((a, b) => a.shift - b.shift)
+                    .map((shift) => (
+                        <Button
+                            text={`Shift ${shift.shift}`}
+                            onClick={() => setAddingParticipantShift(shift)}
+                        />
+                    ))}
             </div>
         </Modal>
     );

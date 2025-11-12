@@ -25,15 +25,20 @@ export default function AddEventModal({
     const [confirming, setConfirming] = useState(false);
     const [addingParticipant, setAddingParticipant] = useState(false);
     const [shifts, setShifts] = useState(
-        event?.shifts?.map((shift) => ({
-            id: shift.id,
-            startDate: new Date(shift.startDate),
-            endDate: new Date(shift.endDate),
-            eventCount:
-                String(shift.eventCount) ?? String(event?.eventCount) ?? '1',
-            totalSpots:
-                String(shift.totalSpots) ?? String(event?.totalSpots) ?? '',
-        })) || []
+        event?.shifts
+            ?.sort((a, b) => a.shift - b.shift)
+            ?.map((shift) => ({
+                id: shift.id,
+                startDate: new Date(shift.startDate),
+                endDate: new Date(shift.endDate),
+                eventCount:
+                    String(shift.eventCount) ??
+                    String(event?.eventCount) ??
+                    '1',
+                totalSpots:
+                    String(shift.totalSpots) ?? String(event?.totalSpots) ?? '',
+                shift: shift.shift,
+            })) || []
     );
     const [maxShifts, setMaxShifts] = useState(
         meeting?.shiftEvents?.[event?.shiftEventId]?.maxShifts ?? null
@@ -140,6 +145,7 @@ export default function AddEventModal({
                     totalSpots: !isNaN(Number(shift.totalSpots))
                         ? Number(shift.totalSpots)
                         : 0,
+                    shift: shift.shift,
                 })) ?? []
             );
             if (!success) {

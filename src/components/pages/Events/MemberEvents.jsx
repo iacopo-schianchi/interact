@@ -152,14 +152,14 @@ function YourEvents({ events, userEvents, meeting }) {
                 <EventCard
                     key={event.id}
                     event={event}
-                    actions={
-                        <Button
-                            text="Cancel"
-                            bsIcon="dash-circle"
-                            type="dark"
-                            onClick={() => cancelEvent(event)}
-                        />
-                    }
+                    // actions={
+                    //     <Button
+                    //         text="Cancel"
+                    //         bsIcon="dash-circle"
+                    //         type="dark"
+                    //         onClick={() => cancelEvent(event)}
+                    //     />
+                    // }
                 />
             );
         });
@@ -241,14 +241,14 @@ function OpenEvents({ events, meeting }) {
                         ...event,
                         name: displayName,
                     }}
-                    actions={
-                        <Button
-                            text="Sign up"
-                            bsIcon="person-plus"
-                            type="dark"
-                            onClick={() => signUp(event)}
-                        />
-                    }
+                    // actions={
+                    //     <Button
+                    //         text="Sign up"
+                    //         bsIcon="person-plus"
+                    //         type="dark"
+                    //         onClick={() => signUp(event)}
+                    //     />
+                    // }
                 />
             );
         });
@@ -336,6 +336,19 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
 
     function undoChanges() {
         setPreferences(lastSave);
+    }
+
+    if (!meeting.attendance.includes(auth.currentUser.uid)) {
+        setPageContent(
+            <>
+                <h1>You can only sign up for events at the meeting.</h1>
+                <p style={{ marginTop: 10 }}>
+                    If you are at the meeting, make sure you added yourself to
+                    the attendance list.
+                </p>
+            </>
+        );
+        return;
     }
 
     return (

@@ -1,6 +1,6 @@
 .edit-participants-content h4 {
-    margin-bottom: 20px;
-    margin-top: 10px;
+    margin-bottom: 10px;
+    margin-top: 20px;
 }
 
 .tag-container {
@@ -8,7 +8,7 @@
     flex-wrap: wrap;
     gap: 5px;
     width: 70vw;
-    max-width: 400px;
+    max-width: 500px;
     margin-bottom: 20px;
 }
 
@@ -23,8 +23,18 @@
     padding: 2px 2px 2px 10px;
 }
 
+.user-tag.officer {
+    background-color: rgb(from var(--accent-color) r g b / 20%);
+    border-color: var(--accent-color);
+    font-weight: bold;
+}
+
 .user-tag .close-button {
     padding: 0.2rem 0.2rem;
     height: fit-content;
     border-radius: calc(var(--medium-radius) - 2px);
+}
+
+.user-tag.officer .close-button:hover {
+    background-color: rgb(from var(--accent-color) r g b / 20%);
 }

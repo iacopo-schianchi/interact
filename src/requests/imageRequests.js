@@ -66,7 +66,6 @@ export async function fetchMeetings(authToken) {
     );
     if (!res.ok) throw new Error('Failed to fetch meetings');
     const data = await res.json();
-    console.log(data);
     return data ? Object.keys(data) : [];
 }
 
@@ -77,7 +76,6 @@ export async function fetchEvents(meetingId, authToken) {
     if (!res.ok)
         throw new Error(`Failed to fetch events for meeting ${meetingId}`);
     const data = await res.json();
-    console.log(data);
     return data ? Object.keys(data) : [];
 }
 

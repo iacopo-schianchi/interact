@@ -113,6 +113,7 @@ function Meeting({
     const { openModal, closeModal } = useModal();
     const { user } = useUser();
     const { pushToast } = useToast();
+    const [closed, setClosed] = useState(!isLastEnded);
 
     const meetingString = meeting.date.toLocaleString('en-US', {
         month: 'long',
@@ -300,9 +301,43 @@ function Meeting({
 
     if (meeting.date < new Date() && meeting.ended) renderedButtons = <></>;
 
+    if (closed)
+        return (
+            <div className="meeting-container">
+                <h3 style={{ display: 'flex' }}>
+                    <button
+                        style={{
+                            padding: 10,
+                            backgroundColor: 'transparent',
+                            border: 'none',
+                            cursor: 'pointer',
+                        }}
+                        onClick={() => setClosed(false)}
+                    >
+                        <i className="bi bi-chevron-right"></i>
+                    </button>
+                    {meetingString}
+                </h3>
+                <hr />
+            </div>
+        );
+
     return (
         <div className="meeting-container">
-            <h3>{meetingString}</h3>
+            <h3 style={{ display: 'flex' }}>
+                <button
+                    style={{
+                        padding: 10,
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                    }}
+                    onClick={() => setClosed(true)}
+                >
+                    <i className="bi bi-chevron-down"></i>
+                </button>
+                {meetingString}
+            </h3>
             <div
                 style={{
                     display: 'flex',

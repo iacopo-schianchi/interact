@@ -96,34 +96,57 @@ export default function EditParticipationModal({
         <Button text="Save" type="accent" onClick={saveParticipation} />
     );
 
+    const displayName = `${event.name}${
+        event.shift ? ` (shift ${event.shift})` : ''
+    }`;
+
     return (
         <Modal
-            title={`Edit participants (${event.totalSpots} spots)`}
+            title={displayName}
             actions={saveButton}
             alwaysClose={false}
             onClose={onClose}
         >
             <div className="edit-participants-content">
-                <h4>Participants</h4>
+                <h4>
+                    Participants
+                    <p>
+                        ({participants.length} / {event.totalSpots})
+                    </p>
+                </h4>
                 <div className="tag-container">
                     {participants.length == 0 ? (
                         <p className="small">No participants for this event</p>
                     ) : (
-                        participants.map((p) => (
-                            <div className="user-tag">
-                                <p className="small">
-                                    {members.find((m) => m.uid == p.id)?.name}
-                                </p>
-                                <button
-                                    className="close-button"
-                                    onClick={() =>
-                                        remove(p.id, setParticipants)
-                                    }
+                        participants.map((p) => {
+                            const memberName = members.find(
+                                (m) => m.uid == p.id
+                            )?.name;
+                            const isOfficer =
+                                getUserRole(user.roles, p.id).role ===
+                                'officer';
+
+                            return (
+                                <div
+                                    className={`user-tag ${
+                                        isOfficer ? 'officer' : ''
+                                    }`}
                                 >
-                                    <i className="bi bi-x"></i>
-                                </button>
-                            </div>
-                        ))
+                                    <p className="small">
+                                        {memberName}
+                                        {isOfficer ? ' (OIC)' : ''}
+                                    </p>
+                                    <button
+                                        className="close-button"
+                                        onClick={() =>
+                                            remove(p.id, setParticipants)
+                                        }
+                                    >
+                                        <i className="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            );
+                        })
                     )}
                 </div>
                 <Autocomplete
@@ -132,24 +155,41 @@ export default function EditParticipationModal({
                     placeholder="Search members..."
                     bsIcon="search"
                 />
-                <h4>Backups</h4>
+                <h4>
+                    Backups
+                    <p>({backups.length})</p>
+                </h4>
                 <div className="tag-container">
                     {backups.length == 0 ? (
                         <p className="small">No backups for this event</p>
                     ) : (
-                        backups.map((b) => (
-                            <div className="user-tag">
-                                <p className="small">
-                                    {members.find((m) => m.uid == b.id).name}
-                                </p>
-                                <button
-                                    className="close-button"
-                                    onClick={() => remove(b.id, setBackups)}
+                        backups.map((b) => {
+                            const memberName = members.find(
+                                (m) => m.uid == b.id
+                            )?.name;
+                            const isOfficer =
+                                getUserRole(user.roles, b.id).role ===
+                                'officer';
+
+                            return (
+                                <div
+                                    className={`user-tag ${
+                                        isOfficer ? 'officer' : ''
+                                    }`}
                                 >
-                                    <i className="bi bi-x"></i>
-                                </button>
-                            </div>
-                        ))
+                                    <p className="small">
+                                        {memberName}
+                                        {isOfficer ? ' (OIC)' : ''}
+                                    </p>
+                                    <button
+                                        className="close-button"
+                                        onClick={() => remove(b.id, setBackups)}
+                                    >
+                                        <i className="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            );
+                        })
                     )}
                 </div>
                 <Autocomplete

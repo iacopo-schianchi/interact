@@ -45,9 +45,9 @@ export default function EndMeetingModal({ assignment, onSend, events }) {
     );
 
     async function sendEmail() {
-        const memberEmails = Object.values(user?.allUserStatistics).map(
-            (stats) => stats.email
-        );
+        const memberEmails = Object.values(user?.allUserStatistics)
+            .filter((stats) => stats.email.endsWith('@wps.k12.va.us'))
+            .map((stats) => stats.email);
 
         const recipients = encodeURIComponent([...memberEmails].join(';'));
         const subject = 'Events finalized';

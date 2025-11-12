@@ -27,6 +27,7 @@ export default function Modal({
     return (
         <div
             className="modal-overlay"
+            open
             onClick={() => {
                 if (closeByClickingOverlay) handleClose();
             }}

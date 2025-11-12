@@ -33,6 +33,9 @@ export default function Input({
                     ></i>
                     <input
                         value={value}
+                        onWheel={(e) => {
+                            if (type == 'number') e.target.blur();
+                        }}
                         type={type}
                         placeholder={placeholder}
                         className="icon-input"
@@ -44,6 +47,9 @@ export default function Input({
                 <input
                     style={style}
                     value={value}
+                    onWheel={(e) => {
+                        if (type == 'number') e.target.blur();
+                    }}
                     type={type}
                     placeholder={placeholder}
                     className="input"
