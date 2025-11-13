@@ -406,3 +406,78 @@ export async function updateSponsorEmail(newEmail) {
         };
     }
 }
+
+export async function updateUserStatistics(
+    newUserStats,
+    prevUserStats,
+    changedKeys,
+    separatorMonth,
+    separatorDate
+) {
+    try {
+        const currentYear = getClubYear(separatorMonth, separatorDate);
+        const updatedNames = {};
+
+        // check name changes
+        changedKeys.forEach((uid) => {
+            if (newUserStats[uid].name != prevUserStats[uid].name) {
+                updatedNames[uid] = newUserStats[uid].name;
+            }
+        });
+
+        // update names
+        if (Object.keys(updatedNames).length > 0) {
+            const statsRef = doc(db, 'statistics', 'users');
+
+            const updateData = {};
+            Object.entries(updatedNames).forEach(([uid, name]) => {
+                updateData[`${uid}.name`] = name;
+            });
+
+            await updateDoc(statsRef, updateData);
+        }
+
+        // update stats (TODO)
+        const yearStats = {};
+        Object.entries(newUserStats).forEach(([uid, stats]) => {
+            const eventsEqual =
+                Number(newUserStats[uid].events) == prevUserStats[uid].events;
+            const minutesEqual =
+                newUserStats[uid].volunteerMinutes ==
+                prevUserStats[uid].volunteerMinutes;
+
+            if (eventsEqual && minutesEqual) return;
+
+            yearStats[uid] = {
+                events: Number(stats.events),
+                volunteerMinutes: stats.volunteerMinutes,
+            };
+        });
+
+        if (Object.keys(yearStats).length > 0) {
+            const yearStatsRef = doc(
+                db,
+                'statistics',
+                'users',
+                'years',
+                String(currentYear)
+            );
+
+            const updateData = {};
+            Object.entries(yearStats).forEach(([uid, stats]) => {
+                updateData[uid] = stats;
+            });
+
+            await updateDoc(yearStatsRef, updateData);
+        }
+
+        return { success: true };
+    } catch (error) {
+        const msg = `Error user info ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+}

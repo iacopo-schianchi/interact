@@ -1,0 +1,112 @@
+.edit-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.sortable-th {
+    cursor: pointer;
+    user-select: none;
+    text-align: left;
+}
+
+.sortable-th .th-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sort-icons {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.8rem;
+    line-height: 0.8rem;
+}
+
+.sort-icons .bi {
+    color: var(--border-color);
+}
+
+.sort-icons .active {
+    color: black;
+}
+
+.edit-stats .save-bar {
+    display: flex;
+    gap: 12px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 20px var(--page-padding);
+    background-color: var(--bg-color);
+}
+
+.edit-stats .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: left;
+    font-family: inherit;
+    margin-top: 40px;
+    min-width: 965px;
+}
+
+.edit-stats .stats-table th,
+.edit-stats .stats-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid #e6e6e6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.edit-stats .stats-table thead th {
+    background: #fafafa;
+    font-weight: 600;
+}
+
+.edit-stats .stats-table tbody tr:nth-child(odd) {
+    background: #ffffff;
+}
+.edit-stats .stats-table tbody tr:nth-child(even) {
+    background: #f7f7f7;
+}
+
+.edit-stats .stats-table tbody tr:hover,
+.edit-stats .stats-table tbody tr.hover {
+    background-color: rgb(from var(--accent-color) r g b / 20%);
+}
+
+.edit-stats .stats-table .hours-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.edit-stats .stats-table .hours-container .user-input {
+    min-width: none;
+    width: 10px;
+}
+
+.edit-stats .stats-table .user-input {
+    border: 1px var(--border-color) solid;
+    border-radius: var(--medium-radius);
+    padding: 12px;
+    flex: 1;
+}
+
+@media (max-width: 740px) {
+    .edit-stats .save-bar {
+        padding: 20px var(--mobile-page-padding);
+    }
+}
+
+@media (max-width: 640px) {
+    .edit-stats .stats-table th,
+    .edit-stats .stats-table td {
+        padding: 0.5rem;
+    }
+}
