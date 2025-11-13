@@ -39,7 +39,14 @@
     left: 0;
     right: 0;
     padding: 20px var(--page-padding);
-    background-color: var(--bg-color);
+    backdrop-filter: var(--blur);
+    background-color: var(--bg-color-overlay);
+    border-style: solid;
+    border-left: none;
+    border-bottom: none;
+    border-right: none;
+    border-top-width: 1px;
+    border-color: var(--border-color);
 }
 
 .edit-stats .stats-table {
