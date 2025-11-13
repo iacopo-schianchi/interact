@@ -23,7 +23,11 @@ export default function Attendance() {
         (event) => !event.ended
     );
 
-    if (user?.role === 'officer') {
+    const isPresidentOrVice =
+        user.roles.president == auth.currentUser.uid ||
+        user.roles.vicePresident == auth.currentUser.uid;
+
+    if (user?.role === 'officer' && !isPresidentOrVice) {
         eventsWithOfficer = eventsWithOfficer?.filter((e) =>
             e?.participants?.find((p) => p.id === auth.currentUser.uid)
         );

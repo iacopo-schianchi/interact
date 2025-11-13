@@ -674,10 +674,7 @@ export const endMeeting = async (meetingId, eventAssignment) => {
 export const endEventAttendance = async (
     meetingId,
     eventId,
-    attended,
-    missed,
-    eventCount,
-    minutes,
+    userAttendance,
     currentYear
 ) => {
     try {
@@ -685,30 +682,19 @@ export const endEventAttendance = async (
             const eventRef = doc(db, 'meetings', meetingId, 'events', eventId);
             transaction.update(eventRef, { ended: true });
 
-            for (const attendee of attended) {
-                const statisticsRef = doc(
-                    db,
-                    'statistics',
-                    'users',
-                    'years',
-                    String(currentYear)
-                );
+            const statisticsRef = doc(
+                db,
+                'statistics',
+                'users',
+                'years',
+                String(currentYear)
+            );
+            for (const user of userAttendance) {
                 transaction.update(statisticsRef, {
-                    [`${attendee}.events`]: increment(eventCount),
-                    [`${attendee}.volunteerMinutes`]: increment(minutes),
-                });
-            }
-
-            for (const missedUser of missed) {
-                const statisticsRef = doc(
-                    db,
-                    'statistics',
-                    'users',
-                    'years',
-                    String(currentYear)
-                );
-                transaction.update(statisticsRef, {
-                    [`${missedUser}.events`]: increment(-1),
+                    [`${user.id}.events`]: increment(Number(user.eventCount)),
+                    [`${user.id}.volunteerMinutes`]: increment(
+                        Number(user.volunteerMinutes)
+                    ),
                 });
             }
         });
