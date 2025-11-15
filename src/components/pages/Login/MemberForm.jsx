@@ -34,7 +34,6 @@ export default function MemberForm() {
             }
         } catch (error) {
             console.error(error);
-            alert('An error occurred');
         }
     };
 

@@ -87,7 +87,6 @@ export default function AddEventModal({
     }
 
     async function onAdd() {
-        console.log(shifts);
         const requiredFieldsMissing = [];
         const requiredFields = [
             { key: 'name', name: 'event name' },

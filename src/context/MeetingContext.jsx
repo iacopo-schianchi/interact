@@ -245,8 +245,6 @@ export const MeetingProvider = ({ children }) => {
         }
     }, [meetings]);
 
-    console.log(meetings);
-
     return (
         <MeetingContext.Provider
             value={{
