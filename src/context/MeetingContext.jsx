@@ -20,7 +20,6 @@ export const MeetingProvider = ({ children }) => {
 
     async function refetchPreferences(meeting) {
         const newEvents = await getEventPreferences(meeting.id, meeting.events);
-        newEvents;
 
         setMeetings((prev) => {
             if (prev.id != meeting.id) return prev;
@@ -245,6 +244,8 @@ export const MeetingProvider = ({ children }) => {
             })();
         }
     }, [meetings]);
+
+    console.log(meetings);
 
     return (
         <MeetingContext.Provider

@@ -19,38 +19,20 @@ export default function MeetingAttendance() {
     if (meetings) {
         for (const meeting of meetings) {
             if (
-                meeting.date < (currentMeeting?.date ?? Infinity) &&
+                meeting.date > (currentMeeting?.date ?? 0) &&
                 meeting.date < Date.now()
             ) {
                 currentMeeting = meeting;
             }
         }
     }
-
     const { openModal, closeModal } = useModal();
-    const [present, setPresent] = useState([]);
+    const [present, setPresent] = useState(currentMeeting?.attendance ?? []);
 
     useEffect(() => {
-        if (!currentMeeting) return;
-        localStorage.setItem(
-            `meetingAttendance_${currentMeeting?.id}`,
-            JSON.stringify(present)
-        );
-    }, [present]);
-
-    useEffect(() => {
-        if (!currentMeeting) return;
-
-        const saved = localStorage.getItem(
-            `meetingAttendance_${currentMeeting?.id}`
-        );
-
-        if (saved && JSON.parse(saved)?.length > 0) {
-            setPresent(JSON.parse(saved));
-            return;
+        if (currentMeeting) {
+            setPresent(currentMeeting.attendance ?? []);
         }
-
-        setPresent(currentMeeting.attendance ?? []);
     }, [currentMeeting]);
 
     const userOptions = user?.allUserStatistics

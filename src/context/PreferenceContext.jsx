@@ -4,6 +4,7 @@ import { useUser } from './UserContext';
 import { savePreferences } from '../requests/meetingRequests';
 import { useMeeting } from './MeetingContext';
 import { extractPreferences } from '../utils/helpers';
+import isEqual from 'lodash/isEqual';
 
 const PreferenceContext = createContext();
 
@@ -66,7 +67,12 @@ export const PreferenceProvider = ({ children }) => {
     }
 
     useEffect(() => {
-        if (user && meetings) loadPreferences();
+        if (!user || !meetings) return;
+
+        const changed = !isEqual(preferences, lastSave);
+        if (changed) return;
+
+        loadPreferences();
     }, [user, meetings]);
 
     return (

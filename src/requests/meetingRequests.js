@@ -159,6 +159,7 @@ export const createMeeting = async (meetingDate, newUUID) => {
         await setDoc(meetingRef, {
             date: Timestamp.fromDate(meetingDate),
             ended: false,
+            attendance: [],
         });
 
         return { success: true };
@@ -183,9 +184,11 @@ export const createEvent = async (meetingId, eventDataIn, eventUUID) => {
             shifts.forEach((shift, i) => {
                 const shiftEvent = {
                     ...eventData,
+                    // ensure per-shift fields override any event-level defaults
                     startDate: Timestamp.fromMillis(shift.startDate),
                     endDate: Timestamp.fromMillis(shift.endDate),
                     totalSpots: Number(shift.totalSpots),
+                    eventCount: Number(shift.eventCount),
                     shift: i + 1,
                     shiftEventId: eventUUID,
                 };
@@ -391,6 +394,7 @@ export const editEvent = async (
                 if (!alreadyUpdated) {
                     batch.update(eventRef, {
                         ...cleanedEventData,
+                        eventCount: Number(shift.eventCount),
                         shift: index + 1,
                     });
                 }
@@ -432,12 +436,12 @@ export const editEvent = async (
                 );
 
                 const preferencesRef = doc(
-                    collection(eventRef, 'participationInfo'),
+                    collection(singleEventRef, 'participationInfo'),
                     'preferences'
                 );
 
                 const participantsRef = doc(
-                    collection(eventRef, 'participationInfo'),
+                    collection(singleEventRef, 'participationInfo'),
                     'participants'
                 );
 

@@ -16,6 +16,7 @@ import EditFriendsModal from './modals/EditFriendsModal';
 import { meetsEventRequirements } from '../../../utils/helpers';
 import AssignmentModal from '../EventAssignment/AssignmentModal';
 import Spinner from '../../reusable/Spinner/Spinner';
+import CalendarEvents from './CalendarEvents';
 
 export default function MemberEvents() {
     const { meetings, setMeetings, loading, error } = useMeeting();
@@ -63,18 +64,21 @@ export default function MemberEvents() {
         }
 
         // TODO: add after first meeting
-        // if (!currentMeeting.attendance.includes(auth.currentUser.uid)) {
-        //     setPageContent(
-        //         <>
-        //             <h1>You can only sign up for events at the meeting.</h1>
-        //             <p style={{ marginTop: 10 }}>
-        //                 If you are at the meeting, make sure you added yourself
-        //                 to the attendance list.
-        //             </p>
-        //         </>
-        //     );
-        //     return;
-        // }
+        if (
+            currentMeeting.attendance &&
+            !currentMeeting.attendance.includes(auth.currentUser.uid)
+        ) {
+            setPageContent(
+                <>
+                    <h1>You can only sign up for events at the meeting.</h1>
+                    <p style={{ marginTop: 10 }}>
+                        If you are at the meeting, make sure you added yourself
+                        to the attendance list.
+                    </p>
+                </>
+            );
+            return;
+        }
 
         setPageContent(
             <>
@@ -272,6 +276,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
         usePreferences();
     const { refetchPreferences } = useMeeting();
     const { openModal } = useModal();
+    const [view, setView] = useState('list'); // "list" | "calendar"
 
     useEffect(() => {
         const handleBeforeUnload = (event) => {
@@ -351,8 +356,72 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
         return;
     }
 
+    if (view == 'calendar') {
+        return (
+            <div className="event-container">
+                <Button
+                    text="List view"
+                    onClick={() => setView('list')}
+                    bsIcon="list-ol"
+                    type="dark"
+                    customStyles={{ width: 'fit-content' }}
+                />
+                <Button
+                    text="Hypothetical events"
+                    customStyles={{ width: 'fit-content' }}
+                    onClick={async () => {
+                        const updatedMeetings = await refetchPreferences(
+                            meeting
+                        );
+                        openModal(
+                            <AssignmentModal meeting={updatedMeetings} />
+                        );
+                    }}
+                />
+                {!isEqual(preferences, lastSave) && (
+                    <>
+                        <div
+                            style={{
+                                display: 'flex',
+                                gap: 12,
+                                flexWrap: 'wrap',
+                            }}
+                        >
+                            <Button
+                                text="Save preferences"
+                                bsIcon="floppy"
+                                type="dark"
+                                onClick={updatePreferences}
+                                customStyles={{ width: 'fit-content' }}
+                            />
+
+                            <Button
+                                text="Undo changes"
+                                bsIcon="arrow-counterclockwise"
+                                type="outline"
+                                onClick={undoChanges}
+                                customStyles={{ width: 'fit-content' }}
+                            />
+                        </div>
+                        <p style={{ marginBottom: 20 }}>
+                            * You must save your preferences to apply changes.
+                        </p>
+                    </>
+                )}
+                <CalendarEvents events={meeting?.events ?? events} />
+            </div>
+        );
+    }
+
     return (
         <div className="event-container">
+            <Button
+                text="Calendar view"
+                onClick={() => setView('calendar')}
+                bsIcon="calendar"
+                type="dark"
+                customStyles={{ width: 'fit-content' }}
+            />
             <Button
                 text="Hypothetical events"
                 customStyles={{ width: 'fit-content' }}
@@ -386,7 +455,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                 </>
             )}
 
-            {events.map((eventIn) => {
+            {(meeting?.events ?? events).map((eventIn) => {
                 let lastShift = eventIn;
 
                 if (eventIn.shiftEventId) {

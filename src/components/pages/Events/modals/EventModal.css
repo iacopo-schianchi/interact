@@ -1,0 +1,23 @@
+.event-modal .event-card {
+    width: 800px;
+    max-width: 90vw;
+}
+
+.event-modal .card-container {
+    position: relative;
+}
+
+.event-modal .event-card .button-container {
+    margin-bottom: 20px;
+}
+
+.event-modal .close-button.mobile {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: var(--bg-color);
+}
+
+.event-modal .close-button.mobile:hover {
+    background-color: transparent;
+}
