@@ -96,6 +96,20 @@ export default function CalendarEvents({
         return days;
     }, [currentDate, month, minDate, maxDate]);
 
+    const weekRange = useMemo(() => {
+        const start = weekDays[0]?.date;
+        const end = weekDays[6]?.date;
+        return start && end
+            ? `${start.toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+              })} - ${end.toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+              })}`
+            : currentDate.toDateString();
+    }, [weekDays, currentDate]);
+
     const changeMonth = (amount) => {
         setCurrentDate(new Date(year, month + amount, 1));
     };
@@ -128,6 +142,7 @@ export default function CalendarEvents({
 
         if (Array.isArray(events)) {
             events.forEach((ev) => {
+                console.log(ev);
                 const d = ev.startDate ? new Date(ev.startDate) : null;
                 if (!d || isNaN(d.getTime())) return;
                 const key = getKey(d);
@@ -194,15 +209,17 @@ export default function CalendarEvents({
                                     ev.onClick && ev.onClick(ev.original ?? ev);
                                 }}
                             >
-                                {`${ev.label}${
-                                    ev.prefRank
+                                {ev.label}
+                                <b>
+                                    {ev.prefRank
                                         ? ` (${
                                               ev.prefRank > 0
                                                   ? ev.prefRank
                                                   : 'backup'
                                           })`
-                                        : ''
-                                }${ev.shift ? ` - shift ${ev.shift}` : ''}`}
+                                        : ''}
+                                </b>
+                                {ev.shift ? ` - shift ${ev.shift}` : ''}
                             </button>
                         ))}
                     </div>
@@ -261,7 +278,7 @@ export default function CalendarEvents({
                 </div>
 
                 <div className="title">
-                    {view === 'month' ? monthName : currentDate.toDateString()}
+                    {view === 'month' ? monthName : weekRange}
                 </div>
 
                 <div className="right-controls">
@@ -333,7 +350,7 @@ function MobileCalendarEvents({
             : currentDate.toDateString();
 
     return (
-        <div className="mobile-calendar">
+        <div className="mobile-calendar calendar-events">
             <div className="calendar-header">
                 <div className="left-controls">
                     <button onClick={() => changeWeek(-1)} className="nav-btn">

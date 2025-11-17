@@ -371,19 +371,19 @@ export const meetsEventRequirements = (
     prevEvents,
     uid
 ) => {
-    if ((userStatistics?.events ?? 0) < event.minEvents) return false;
+    if ((userStatistics?.events ?? 0) < event?.minEvents) return false;
 
     if (event.ifIn) {
-        const requiredEvent = prevEvents.find((e) => e.id === event.ifIn);
-        const isInRequiredEvent = requiredEvent?.participants.some(
+        const requiredEvent = prevEvents?.find((e) => e.id === event.ifIn);
+        const isInRequiredEvent = requiredEvent?.participants?.some(
             (p) => p.id === uid
         );
         if (!isInRequiredEvent) return false;
     }
 
     if (event.ifNotIn) {
-        const prohibitedEvent = prevEvents.find((e) => e.id === event.ifNotIn);
-        const isInProhibitedEvent = prohibitedEvent?.participants.some(
+        const prohibitedEvent = prevEvents?.find((e) => e.id === event.ifNotIn);
+        const isInProhibitedEvent = prohibitedEvent?.participants?.some(
             (p) => p.id === uid
         );
         if (isInProhibitedEvent) return false;
