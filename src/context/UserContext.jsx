@@ -27,11 +27,14 @@ export const UserProvider = ({ children }) => {
 
             let allUserStatistics = {};
 
+            console.log('Fetching statistics for role:', userRole.role);
+
             if (userRole.role === 'sponsor') {
                 const { data: stats } = await getAllUsersSponsor(
                     statsConfig.startMonth,
                     statsConfig.startDate
                 );
+                console.log(stats);
                 allUserStatistics = stats;
             } else {
                 const { data: stats } = await getAllUsers(
@@ -58,6 +61,7 @@ export const UserProvider = ({ children }) => {
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+            console.log(firebaseUser);
             if (firebaseUser) {
                 fetchUser(firebaseUser);
             } else {

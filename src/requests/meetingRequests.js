@@ -1,5 +1,7 @@
 import { db, auth } from '../firebase';
 import {
+    arrayRemove,
+    arrayUnion,
     collection,
     deleteField,
     doc,
@@ -743,12 +745,40 @@ export const saveMeetingAttendance = async (meetingId, present) => {
         const meetingRef = doc(db, 'meetings', meetingId);
 
         await updateDoc(meetingRef, {
-            attendance: present,
+            attendance: arrayUnion(...present),
         });
 
-        return { success: true };
+        const updatedDoc = await getDoc(meetingRef);
+
+        if (!updatedDoc.exists()) {
+            return { success: false, message: 'Meeting not found' };
+        }
+
+        return { success: true, data: updatedDoc.data() };
     } catch (error) {
         const msg = `Error saving meeting attendance: ${error}`;
+        console.error(msg);
+        return { success: false, message: msg };
+    }
+};
+
+export const removeFromAttendance = async (meetingId, uid) => {
+    try {
+        const meetingRef = doc(db, 'meetings', meetingId);
+
+        await updateDoc(meetingRef, {
+            attendance: arrayRemove(uid),
+        });
+
+        const updatedDoc = await getDoc(meetingRef);
+
+        if (!updatedDoc.exists()) {
+            return { success: false, message: 'Meeting not found' };
+        }
+
+        return { success: true, data: updatedDoc.data() };
+    } catch (error) {
+        const msg = `Error removing ${uid} attendance: ${error}`;
         console.error(msg);
         return { success: false, message: msg };
     }

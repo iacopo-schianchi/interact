@@ -21,7 +21,7 @@ export default function OverallStatistics() {
 
     let totalMinutes = 0;
     let totalEvents = 0;
-    Object.entries(user?.allUserStatistics).forEach(([_uid, stats]) => {
+    Object.entries(user?.allUserStatistics ?? {}).forEach(([_uid, stats]) => {
         totalEvents += stats.events;
         totalMinutes += stats.volunteerMinutes;
     });

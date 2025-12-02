@@ -1,8 +1,10 @@
 import { auth, db } from '../firebase';
 import {
+    collection,
     deleteField,
     doc,
     getDoc,
+    getDocs,
     setDoc,
     updateDoc,
     writeBatch,
@@ -112,13 +114,19 @@ export const getStatisticsConfig = async () => {
     }
 };
 
-export const updateStatsConfig = async (startMonth, startDate) => {
+export const updateStatsConfig = async (
+    startMonth,
+    startDate,
+    requireAttendance
+) => {
     try {
         const configRef = doc(db, 'statistics', 'config');
 
         const payload = {};
         if (!isNaN(startMonth)) payload.startMonth = startMonth;
         if (!isNaN(startDate)) payload.startDate = startDate;
+        if (typeof requireAttendance == 'boolean')
+            payload.requireAttendance = requireAttendance;
 
         await updateDoc(configRef, payload);
 
@@ -306,23 +314,82 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
         const usersData = usersSnap.data();
         const currentYear = getClubYear(separatorMonth, separatorDate);
 
-        const ref = doc(
+        const yearsCollectionRef = collection(
             db,
             'statistics',
             'users',
-            'years',
-            String(currentYear)
+            'years'
         );
-        const snap = await getDoc(ref);
+        const yearsSnap = await getDocs(yearsCollectionRef);
 
-        if (!snap.exists()) {
-            return { success: false, message: 'Statistics not found' };
+        if (yearsSnap.empty) {
+            return { success: false, message: 'No year statistics found' };
         }
 
-        const yearStatistics = snap.data();
+        const allYearsData = {};
+        yearsSnap.forEach((yearDoc) => {
+            const year = yearDoc.id;
+            const yearStats = yearDoc.data();
+            allYearsData[year] = yearStats;
+        });
 
-        Object.entries(yearStatistics).forEach(([uid, stats]) => {
-            usersData[uid] = { ...usersData[uid], ...stats };
+        const currentYearStats = allYearsData[String(currentYear)] || {};
+
+        Object.keys(usersData).forEach((uid) => {
+            const userData = { ...usersData[uid] };
+
+            if (currentYearStats[uid]) {
+                Object.assign(userData, currentYearStats[uid]);
+            }
+
+            Object.entries(allYearsData).forEach(([year, yearData]) => {
+                if (yearData[uid]) {
+                    userData[year] = yearData[uid];
+                }
+            });
+
+            userData.overall = {
+                events: 0,
+                volunteerMinutes: 0,
+            };
+
+            Object.entries(allYearsData).forEach(([year, yearData]) => {
+                if (yearData[uid]) {
+                    userData.overall.events += yearData[uid].events || 0;
+                    userData.overall.volunteerMinutes +=
+                        yearData[uid].volunteerMinutes || 0;
+                }
+            });
+
+            usersData[uid] = userData;
+        });
+
+        Object.entries(allYearsData).forEach(([year, yearData]) => {
+            Object.keys(yearData).forEach((uid) => {
+                if (!usersData[uid]) {
+                    usersData[uid] = {};
+
+                    if (year === String(currentYear)) {
+                        Object.assign(usersData[uid], yearData[uid]);
+                    }
+
+                    usersData[uid][year] = yearData[uid];
+
+                    usersData[uid].overall = {
+                        events: 0,
+                        volunteerMinutes: 0,
+                    };
+
+                    Object.entries(allYearsData).forEach(([y, yData]) => {
+                        if (yData[uid]) {
+                            usersData[uid].overall.events +=
+                                yData[uid].events || 0;
+                            usersData[uid].overall.volunteerMinutes +=
+                                yData[uid].volunteerMinutes || 0;
+                        }
+                    });
+                }
+            });
         });
 
         return { success: true, data: usersData };
@@ -437,7 +504,6 @@ export async function updateUserStatistics(
             await updateDoc(statsRef, updateData);
         }
 
-        // update stats (TODO)
         const yearStats = {};
         Object.entries(newUserStats).forEach(([uid, stats]) => {
             const eventsEqual =

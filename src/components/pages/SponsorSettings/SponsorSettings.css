@@ -52,3 +52,18 @@
     align-items: center;
     margin-top: 8px;
 }
+
+.sponsor-settings .require-attendance[type='checkbox'] {
+    cursor: pointer;
+    accent-color: var(--accent-color);
+    width: 20px;
+    height: 20px;
+}
+
+.sponsor-settings label {
+    user-select: none;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+}

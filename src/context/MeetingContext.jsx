@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useUser } from './UserContext';
 import { auth } from '../firebase';
 import {
@@ -13,10 +13,15 @@ const MeetingContext = createContext();
 
 export const MeetingProvider = ({ children }) => {
     const { user, setUser } = useUser();
-    const [meetings, setMeetings] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [fetchedPreferences, setFetchedPreferences] = useState(false);
+    const [meetings, setMeetings] = useState([]);
+
+    const meetingsRef = useRef(meetings);
+    useEffect(() => {
+        meetingsRef.current = meetings;
+    }, [meetings]);
 
     async function refetchPreferences(meeting) {
         const newEvents = await getEventPreferences(meeting.id, meeting.events);
@@ -43,14 +48,32 @@ export const MeetingProvider = ({ children }) => {
         unsubscribeMeetings = subscribeToMeetings(
             limitCount,
             (fetchedMeetings) => {
-                setMeetings(fetchedMeetings);
+                let cleanedFetchedMeetings = [...fetchedMeetings];
+                if (user.role !== 'member') {
+                    cleanedFetchedMeetings = cleanedFetchedMeetings.map(
+                        (cleanedMeeting) => {
+                            const oldMeeting = meetingsRef.current.find(
+                                (m) => m.id === cleanedMeeting.id
+                            );
+                            if (oldMeeting) {
+                                return {
+                                    ...cleanedMeeting,
+                                    attendance: oldMeeting.attendance,
+                                };
+                            }
+                            return cleanedMeeting;
+                        }
+                    );
+                }
+                console.log(user.role, cleanedFetchedMeetings);
+                setMeetings(cleanedFetchedMeetings);
 
                 Object.values(eventUnsubscribers).forEach((fn) => fn());
                 Object.values(participationUnsubscribers).forEach((fn) => fn());
 
                 const newUserMeetings = {};
 
-                fetchedMeetings.forEach((meeting) => {
+                cleanedFetchedMeetings.forEach((meeting) => {
                     eventUnsubscribers[meeting.id] = subscribeToMeetingEvents(
                         meeting.id,
                         (unsortedEvents) => {

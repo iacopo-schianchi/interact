@@ -7,13 +7,16 @@ import { useModal } from '../../../context/ModalContext';
 import ConfirmationModal from '../../reusable/ConfirmationModal.jsx/ConfirmationModal';
 import { useMeeting } from '../../../context/MeetingContext';
 import Button from '../../reusable/Button/Button';
-import { saveMeetingAttendance } from '../../../requests/meetingRequests';
+import {
+    removeFromAttendance,
+    saveMeetingAttendance,
+} from '../../../requests/meetingRequests';
 import { useToast } from '../../../context/ToastContext';
 
 export default function MeetingAttendance() {
     const { pushToast } = useToast();
     const { user } = useUser();
-    const { meetings } = useMeeting();
+    const { meetings, setMeetings } = useMeeting();
 
     let currentMeeting = null;
     if (meetings) {
@@ -28,9 +31,11 @@ export default function MeetingAttendance() {
     }
     const { openModal, closeModal } = useModal();
     const [present, setPresent] = useState(currentMeeting?.attendance ?? []);
+    const [meetingId, setMeetingId] = useState(null);
 
     useEffect(() => {
-        if (currentMeeting) {
+        if (currentMeeting && currentMeeting.id !== meetingId) {
+            setMeetingId(currentMeeting.id);
             setPresent(currentMeeting.attendance ?? []);
         }
     }, [currentMeeting]);
@@ -61,8 +66,48 @@ export default function MeetingAttendance() {
         setPresent((prev) => [uid, ...prev]);
     }
 
-    function removeMember(uid) {
-        setPresent((prev) => prev.filter((id) => id !== uid));
+    function getLatestAttendance() {
+        const lastSavedAttendance = currentMeeting.attendance ?? [];
+        const localAttendance = present ?? [];
+
+        return localAttendance.filter(
+            (uid) => !lastSavedAttendance.includes(uid)
+        );
+    }
+
+    async function removeMember(uid) {
+        const { success, data } = await removeFromAttendance(
+            currentMeeting.id,
+            uid
+        );
+        const name = user?.allUserStatistics?.[uid]?.name;
+        const displayName = name ? `${name} was` : 'They were';
+
+        if (success) {
+            setMeetings((prev) =>
+                prev.map((m) =>
+                    m.id == currentMeeting.id
+                        ? { ...m, attendance: data.attendance }
+                        : m
+                )
+            );
+            setPresent(data.attendance);
+            pushToast({
+                title: `${displayName} removed`,
+                body: `${
+                    name ?? 'They'
+                } will no longer be able to sign up for events`,
+                cancelMs: 4000,
+                bsIcon: 'check-circle-fill',
+            });
+        } else {
+            pushToast({
+                title: 'Error removing user',
+                body: 'Please try again',
+                cancelMs: 4000,
+                bsIcon: 'exclamation-circle-fill',
+            });
+        }
     }
 
     function confirmRemove(uid) {
@@ -73,8 +118,8 @@ export default function MeetingAttendance() {
                     user?.allUserStatistics[uid]?.name ?? 'They'
                 } will not be able to sign up for events.`}
                 confirmText="Remove"
-                onConfirm={() => {
-                    removeMember(uid);
+                onConfirm={async () => {
+                    await removeMember(uid);
                     closeModal();
                 }}
             />
@@ -82,11 +127,20 @@ export default function MeetingAttendance() {
     }
 
     async function saveAttendance() {
-        const { success } = await saveMeetingAttendance(
+        const { success, data } = await saveMeetingAttendance(
             currentMeeting.id,
-            present
+            getLatestAttendance()
         );
+
         if (success) {
+            setMeetings((prev) =>
+                prev.map((m) =>
+                    m.id == currentMeeting.id
+                        ? { ...m, attendance: data.attendance }
+                        : m
+                )
+            );
+            setPresent(data.attendance);
             pushToast({
                 title: 'Saved attendance',
                 body: 'Meeting attendance has been successfully saved',
@@ -109,6 +163,18 @@ export default function MeetingAttendance() {
                 <h1>No meeting in progress</h1>
                 <p style={{ marginTop: 10 }}>
                     You can only take attendance once a meeting has started
+                </p>
+            </div>
+        );
+    }
+
+    if (user?.statsConfig?.requireAttendance === false) {
+        return (
+            <div className="page">
+                <h1>Attendance not required</h1>
+                <p style={{ marginTop: 10 }}>
+                    The attendance requirement has been disabled for this
+                    meeting.
                 </p>
             </div>
         );

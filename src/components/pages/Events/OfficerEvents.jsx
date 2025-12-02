@@ -483,7 +483,7 @@ function CreateMeeting() {
 
         const nextTuesday = new Date(lastMeeting);
         nextTuesday.setDate(lastMeeting.getDate() + daysUntilTuesday);
-        nextTuesday.setHours(15, 20, 0, 0);
+        nextTuesday.setHours(15, 15, 0, 0);
         openModal(
             <DateSelector
                 title="Select a meeting date"

@@ -27,7 +27,13 @@ export default function MemberEvents() {
     const lastMeeting = meetings?.length > 0 ? meetings[0] : null;
 
     useEffect(() => {
-        if (!meetings || !currentMeeting || !user.meetings) return;
+        if (
+            !meetings ||
+            !currentMeeting ||
+            !user.meetings ||
+            !user?.statsConfig
+        )
+            return;
         const events = currentMeeting?.events?.filter((e) => !e.ended);
 
         if (!user.meetings[currentMeeting.id]) {
@@ -63,8 +69,8 @@ export default function MemberEvents() {
             return;
         }
 
-        // TODO: add after first meeting
         if (
+            user?.statsConfig?.requireAttendance &&
             currentMeeting.attendance &&
             !currentMeeting.attendance.includes(auth.currentUser.uid)
         ) {
@@ -97,7 +103,7 @@ export default function MemberEvents() {
                 )}
             </>
         );
-    }, [meetings]);
+    }, [meetings, user]);
 
     return (
         <div className="page">
@@ -341,19 +347,6 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
 
     function undoChanges() {
         setPreferences(lastSave);
-    }
-
-    if (!meeting.attendance.includes(auth.currentUser.uid)) {
-        setPageContent(
-            <>
-                <h1>You can only sign up for events at the meeting.</h1>
-                <p style={{ marginTop: 10 }}>
-                    If you are at the meeting, make sure you added yourself to
-                    the attendance list.
-                </p>
-            </>
-        );
-        return;
     }
 
     if (view == 'calendar') {

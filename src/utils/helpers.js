@@ -289,6 +289,25 @@ export const assignToEvent = (preferences, totalSpots, meetingId) => {
     return { assigned, backups };
 };
 
+const findParticipantEvents = (uid, eventAssignment, events) => {
+    const assignedEvents = [];
+    Object.entries(eventAssignment).forEach(([eventId, { participants }]) => {
+        if (participants.includes(uid)) {
+            assignedEvents.push(events.find((event) => event.id === eventId));
+        }
+    });
+    return assignedEvents;
+};
+
+const eventTimesOverlap = (events, startDate, endDate, shiftEventId) => {
+    for (const event of events) {
+        // allowed to overlap with other shifts
+        if (shiftEventId && event.shiftEventId === shiftEventId) continue;
+        if (event.startDate < endDate && startDate < event.endDate) return true;
+    }
+    return false;
+};
+
 /**
  * Determines event assignment
  *
@@ -313,17 +332,32 @@ export const assignEvents = (
     // assign for each event
     for (const event of eventPreferences) {
         const eventInfo = events.find((e) => e.id === event.eventId);
-        if (eventInfo.shiftEventId) {
-            Object.entries(event.preferences).forEach(([uid, prefs]) => {
-                if (
-                    shiftEvents?.[eventInfo.shiftEventId]?.maxShifts !== null &&
-                    userShiftEvents?.[eventInfo.shiftEventId]?.[uid] >=
-                        shiftEvents?.[eventInfo.shiftEventId]?.maxShifts
-                ) {
-                    event.preferences[uid] = { ...prefs, rank: -1 };
-                }
-            });
-        }
+        Object.entries(event.preferences).forEach(([uid, prefs]) => {
+            // prevent getting more than max shifts
+            if (
+                eventInfo.shiftEventId &&
+                shiftEvents?.[eventInfo.shiftEventId]?.maxShifts !== null &&
+                userShiftEvents?.[eventInfo.shiftEventId]?.[uid] >=
+                    shiftEvents?.[eventInfo.shiftEventId]?.maxShifts
+            ) {
+                event.preferences[uid] = { ...prefs, rank: -1 };
+            }
+            const participantEvents = findParticipantEvents(
+                uid,
+                eventAssignment,
+                events
+            );
+            if (
+                eventTimesOverlap(
+                    participantEvents,
+                    eventInfo.startDate,
+                    eventInfo.endDate,
+                    eventInfo.shiftEventId
+                )
+            ) {
+                event.preferences[uid] = { ...prefs, rank: -1 };
+            }
+        });
 
         const { assigned, backups } = assignToEvent(
             event.preferences,

@@ -142,7 +142,6 @@ export default function CalendarEvents({
 
         if (Array.isArray(events)) {
             events.forEach((ev) => {
-                console.log(ev);
                 const d = ev.startDate ? new Date(ev.startDate) : null;
                 if (!d || isNaN(d.getTime())) return;
                 const key = getKey(d);

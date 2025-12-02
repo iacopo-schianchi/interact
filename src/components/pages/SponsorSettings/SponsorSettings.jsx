@@ -39,6 +39,7 @@ export default function SponsorSettings() {
         month: 1,
         date: 1,
     });
+    const [requireAttendance, setRequireAttendance] = useState(true);
 
     const officerOptions = user?.allUserStatistics
         ? Object.entries(user.allUserStatistics)
@@ -80,6 +81,7 @@ export default function SponsorSettings() {
                 month: user.statsConfig.startMonth,
                 date: user.statsConfig.startDate,
             });
+            setRequireAttendance(user.statsConfig.requireAttendance);
         }
     }, [user]);
 
@@ -243,7 +245,8 @@ export default function SponsorSettings() {
     async function onUpdateStatsConfig() {
         const { success, message } = await updateStatsConfig(
             selectedDate.month,
-            selectedDate.date
+            selectedDate.date,
+            requireAttendance
         );
 
         if (!success) {
@@ -268,6 +271,7 @@ export default function SponsorSettings() {
             statsConfig: {
                 startMonth: selectedDate.month,
                 startDate: selectedDate.date,
+                requireAttendance,
             },
         }));
     }
@@ -501,6 +505,24 @@ export default function SponsorSettings() {
             </div>
             {(selectedDate.month != user?.statsConfig?.startMonth ||
                 selectedDate.date != user?.statsConfig?.startDate) && (
+                <Button
+                    text="Save"
+                    bsIcon="floppy"
+                    type="dark"
+                    onClick={onUpdateStatsConfig}
+                />
+            )}
+            <h1 style={{ marginBottom: 20, marginTop: 40 }}>Meetings</h1>
+            <label>
+                <input
+                    className="require-attendance"
+                    type="checkbox"
+                    checked={requireAttendance}
+                    onChange={() => setRequireAttendance((prev) => !prev)}
+                />
+                Require attendance to enter preferences
+            </label>
+            {requireAttendance != user?.statsConfig?.requireAttendance && (
                 <Button
                     text="Save"
                     bsIcon="floppy"
