@@ -205,16 +205,8 @@ function OpenEvents({ events, meeting }) {
                 return false;
             }
             if (
-                event?.backups?.some(
-                    (backups) => backups.id === auth.currentUser.uid
-                ) &&
-                event?.participants?.length < event.totalSpots
-            ) {
-                return true;
-            }
-            if (
-                event?.participants?.length + event?.backups?.length <
-                event?.totalSpots
+                event?.participants?.length < event?.totalSpots &&
+                event?.startDate > Date.now()
             ) {
                 return true;
             }
@@ -570,6 +562,39 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                         </div>
                     );
                 }
+
+                // block preference if already signed up
+                const isSignedUp = !!event?.participants?.some(
+                    (participant) => participant.id == auth.currentUser.uid
+                );
+                if (isSignedUp)
+                    actions = <p>You are already signed up for this event</p>;
+
+                // only allow backups for full events
+                const hasMax = !!(
+                    event?.participants?.length >= event?.totalSpots
+                );
+                if (hasMax)
+                    actions = (
+                        <>
+                            <p>This event is already full.</p>
+                            {eventPref ? (
+                                <Button
+                                    text="Remove"
+                                    bsIcon="dash-circle"
+                                    onClick={() => removeEvent(event.id)}
+                                    type="dark"
+                                />
+                            ) : (
+                                <Button
+                                    text="Sign up as backup"
+                                    bsIcon="circle"
+                                    onClick={() => addBackup(event.id)}
+                                />
+                            )}
+                        </>
+                    );
+
                 return (
                     <EventCard key={event.id} event={event} actions={actions} />
                 );
