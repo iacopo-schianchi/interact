@@ -30,6 +30,7 @@ export const PreferenceProvider = ({ children }) => {
             )
         )
             return;
+
         try {
             const preferences = extractPreferences(
                 auth.currentUser.uid,

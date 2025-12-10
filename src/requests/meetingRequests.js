@@ -425,8 +425,30 @@ export const editEvent = async (
                     'events',
                     firstShiftId
                 );
+                const preferencesRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    firstShiftId,
+                    'participationInfo',
+                    'preferences'
+                );
+                const participantsRef = doc(
+                    db,
+                    'meetings',
+                    meetingId,
+                    'events',
+                    firstShiftId,
+                    'participationInfo',
+                    'participants'
+                );
+
                 const { shifts, shiftEventId, ...cleanedFirstShiftData } =
                     cleanedEventData;
+
+                batch.set(preferencesRef, {});
+                batch.set(participantsRef, {});
                 batch.set(firstShiftRef, cleanedFirstShiftData);
             } else if (prevShifts.length === 0) {
                 const singleEventRef = doc(
@@ -728,7 +750,7 @@ export const getEventPreferences = async (meetingId, events) => {
 
             return {
                 ...event,
-                preferences: prefSnap.exists() ? prefSnap.data() : null,
+                preferences: prefSnap.exists() ? prefSnap.data() : {},
             };
         });
 

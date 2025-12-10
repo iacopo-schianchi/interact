@@ -65,7 +65,6 @@ export const MeetingProvider = ({ children }) => {
                         }
                     );
                 }
-                console.log(user.role, cleanedFetchedMeetings);
                 setMeetings(cleanedFetchedMeetings);
 
                 Object.values(eventUnsubscribers).forEach((fn) => fn());
