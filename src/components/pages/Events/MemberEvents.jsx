@@ -574,7 +574,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                 const hasMax = !!(
                     event?.participants?.length >= event?.totalSpots
                 );
-                if (hasMax)
+                if (hasMax && !isSignedUp)
                     actions = (
                         <>
                             <p>This event is already full.</p>
