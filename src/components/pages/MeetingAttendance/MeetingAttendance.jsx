@@ -157,6 +157,34 @@ export default function MeetingAttendance() {
         }
     }
 
+    async function downloadAttendance() {
+        const csvRows = [['Name', 'Email']];
+        present.forEach((uid) => {
+            const userInfo = user?.allUserStatistics?.[uid];
+            csvRows.push([userInfo?.name ?? '', userInfo?.email ?? '']);
+        });
+
+        const csvContent =
+            'data:text/csv;charset=utf-8,' +
+            csvRows.map((e) => e.join(',')).join('\n');
+
+        let fileName =
+            new Intl.DateTimeFormat('en-US', {
+                month: '2-digit',
+                day: '2-digit',
+                year: '2-digit',
+            }).format(currentMeeting.date) ?? 'meeting';
+        fileName += '_attendance.csv';
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement('a');
+        link.setAttribute('href', encodedUri);
+        link.setAttribute('download', fileName);
+        document.body.appendChild(link);
+
+        link.click();
+    }
+
     if (currentMeeting == null) {
         return (
             <div className="page">
@@ -206,6 +234,12 @@ export default function MeetingAttendance() {
                 bsIcon="floppy"
                 type="dark"
                 onClick={saveAttendance}
+                customStyles={{ width: 'fit-content' }}
+            />
+            <Button
+                text="Download attendance"
+                bsIcon="download"
+                onClick={downloadAttendance}
                 customStyles={{ width: 'fit-content' }}
             />
         </div>
