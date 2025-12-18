@@ -31,7 +31,7 @@ export default function EditFriendsModal({
                           <p className="small">{info.email}</p>
                       </div>
                   ),
-                  searchTerms: [info.name.toLowerCase()],
+                  searchTerms: [info?.name?.toLowerCase()],
               }))
               .filter(
                   (member) =>

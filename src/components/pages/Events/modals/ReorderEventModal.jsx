@@ -192,19 +192,23 @@ export default function ReorderEventModal({
                                 user?.allUserStatistics?.[auth.currentUser.uid],
                                 prevEvents,
                                 auth.currentUser.uid
-                            ) && (
-                                <div className="arrows">
-                                    <button
-                                        onClick={() =>
-                                            moveToPreferences(backup.eventId)
-                                        }
-                                        style={{ all: 'unset' }}
-                                        title="Move to preferences"
-                                    >
-                                        <i className="bi bi-chevron-up"></i>
-                                    </button>
-                                </div>
-                            )}
+                            ) &&
+                                event.totalSpots >
+                                    event.participants?.length && (
+                                    <div className="arrows">
+                                        <button
+                                            onClick={() =>
+                                                moveToPreferences(
+                                                    backup.eventId
+                                                )
+                                            }
+                                            style={{ all: 'unset' }}
+                                            title="Move to preferences"
+                                        >
+                                            <i className="bi bi-chevron-up"></i>
+                                        </button>
+                                    </div>
+                                )}
                         </div>
                     );
                 })
