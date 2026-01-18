@@ -28,7 +28,7 @@ export default function MemberForm() {
                     await createStatistics(
                         user.uid,
                         user.displayName,
-                        user.email
+                        user.email,
                     );
                 }
             }

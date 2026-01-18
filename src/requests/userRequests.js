@@ -45,7 +45,7 @@ export const signUpForEvent = async (meetingId, eventId, uid, replacedUid) => {
             'events',
             eventId,
             'participationInfo',
-            'participants'
+            'participants',
         );
 
         await updateDoc(participantRef, {
@@ -76,7 +76,7 @@ export const removeOfficer = async (meetingId, eventId, uid) => {
             'events',
             eventId,
             'participationInfo',
-            'participants'
+            'participants',
         );
 
         await updateDoc(participantRef, {
@@ -117,7 +117,7 @@ export const getStatisticsConfig = async () => {
 export const updateStatsConfig = async (
     startMonth,
     startDate,
-    requireAttendance
+    requireAttendance,
 ) => {
     try {
         const configRef = doc(db, 'statistics', 'config');
@@ -149,10 +149,22 @@ export const createStatistics = async (
     name,
     email,
     separatorMonth,
-    separatorDate
+    separatorDate,
 ) => {
     try {
-        const currentYear = getClubYear(separatorMonth, separatorDate);
+        let computedSeparatorMonth = separatorMonth;
+        let computedSeparatorDate = separatorDate;
+
+        if (!computedSeparatorDate || !computedSeparatorMonth) {
+            const config = await getStatisticsConfig();
+            computedSeparatorDate = config.data.startDate;
+            computedSeparatorMonth = config.data.startMonth;
+        }
+
+        const currentYear = getClubYear(
+            computedSeparatorMonth,
+            computedSeparatorDate,
+        );
         const statisticsRef = doc(db, 'statistics', 'users');
 
         await updateDoc(statisticsRef, {
@@ -168,7 +180,7 @@ export const createStatistics = async (
             'statistics',
             'users',
             'years',
-            currentYear
+            currentYear,
         );
         await updateDoc(yearStatsRef, {
             [uid]: {
@@ -197,7 +209,7 @@ export const createYearlyStatistics = async (uid, year) => {
         await setDoc(
             yearStatsRef,
             { [uid]: { volunteerMinutes: 0, events: 0 } },
-            { merge: true }
+            { merge: true },
         );
 
         return { success: true };
@@ -217,7 +229,7 @@ export const createYearlyStatistics = async (uid, year) => {
 export async function getAllUsers(
     currentUserId,
     separatorMonth,
-    separatorDate
+    separatorDate,
 ) {
     try {
         const usersDocRef = doc(db, 'statistics', 'users');
@@ -241,7 +253,7 @@ export async function getAllUsers(
                 const ref = doc(db, 'statistics/users/years', year);
                 const snap = await getDoc(ref);
                 return snap.exists() ? { year, data: snap.data() } : null;
-            })
+            }),
         );
 
         const result = {};
@@ -318,7 +330,7 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
             db,
             'statistics',
             'users',
-            'years'
+            'years',
         );
         const yearsSnap = await getDocs(yearsCollectionRef);
 
@@ -406,7 +418,7 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
 export async function updateOfficers(officers, authToken) {
     try {
         const payload = Object.fromEntries(
-            officers.map((officer) => [officer, true])
+            officers.map((officer) => [officer, true]),
         );
 
         const url = `${dbUrl}/roles/officers.json?auth=${authToken}`;
@@ -479,7 +491,7 @@ export async function updateUserStatistics(
     prevUserStats,
     changedKeys,
     separatorMonth,
-    separatorDate
+    separatorDate,
 ) {
     try {
         const currentYear = getClubYear(separatorMonth, separatorDate);
@@ -526,7 +538,7 @@ export async function updateUserStatistics(
                 'statistics',
                 'users',
                 'years',
-                String(currentYear)
+                String(currentYear),
             );
 
             const updateData = {};

@@ -430,7 +430,11 @@ export const getClubYear = (separatorMonth, separatorDate) => {
     const now = new Date();
     const year = now.getFullYear();
 
-    const boundaryDate = new Date(year, separatorMonth - 1, separatorDate);
+    const boundaryDate = new Date(
+        year,
+        (separatorMonth ?? 5) - 1,
+        separatorDate ?? 18
+    );
 
     return now < boundaryDate ? year - 1 : year;
 };
