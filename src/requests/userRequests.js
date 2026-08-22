@@ -340,25 +340,27 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
 
         const allYearsData = {};
         yearsSnap.forEach((yearDoc) => {
-            const year = yearDoc.id;
-            const yearStats = yearDoc.data();
-            allYearsData[year] = yearStats;
+            allYearsData[yearDoc.id] = yearDoc.data();
         });
 
         const currentYearStats = allYearsData[String(currentYear)] || {};
 
-        Object.keys(usersData).forEach((uid) => {
-            const userData = { ...usersData[uid] };
+        const allUids = new Set(Object.keys(usersData));
+        Object.values(allYearsData).forEach((yearData) => {
+            Object.keys(yearData).forEach((uid) => allUids.add(uid));
+        });
+
+        const finalUsersData = {};
+
+        allUids.forEach((uid) => {
+            const userData = { ...(usersData[uid] || {}) };
 
             if (currentYearStats[uid]) {
                 Object.assign(userData, currentYearStats[uid]);
+            } else {
+                userData.events = 0;
+                userData.volunteerMinutes = 0;
             }
-
-            Object.entries(allYearsData).forEach(([year, yearData]) => {
-                if (yearData[uid]) {
-                    userData[year] = yearData[uid];
-                }
-            });
 
             userData.overall = {
                 events: 0,
@@ -367,44 +369,17 @@ export async function getAllUsersSponsor(separatorMonth, separatorDate) {
 
             Object.entries(allYearsData).forEach(([year, yearData]) => {
                 if (yearData[uid]) {
+                    userData[year] = yearData[uid];
                     userData.overall.events += yearData[uid].events || 0;
                     userData.overall.volunteerMinutes +=
                         yearData[uid].volunteerMinutes || 0;
                 }
             });
 
-            usersData[uid] = userData;
+            finalUsersData[uid] = userData;
         });
 
-        Object.entries(allYearsData).forEach(([year, yearData]) => {
-            Object.keys(yearData).forEach((uid) => {
-                if (!usersData[uid]) {
-                    usersData[uid] = {};
-
-                    if (year === String(currentYear)) {
-                        Object.assign(usersData[uid], yearData[uid]);
-                    }
-
-                    usersData[uid][year] = yearData[uid];
-
-                    usersData[uid].overall = {
-                        events: 0,
-                        volunteerMinutes: 0,
-                    };
-
-                    Object.entries(allYearsData).forEach(([y, yData]) => {
-                        if (yData[uid]) {
-                            usersData[uid].overall.events +=
-                                yData[uid].events || 0;
-                            usersData[uid].overall.volunteerMinutes +=
-                                yData[uid].volunteerMinutes || 0;
-                        }
-                    });
-                }
-            });
-        });
-
-        return { success: true, data: usersData };
+        return { success: true, data: finalUsersData };
     } catch (error) {
         const msg = `Error fetching statistics for sponsor: ${error}`;
         console.error(msg);

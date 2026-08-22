@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useUser } from '../../../context/UserContext';
 import './EditStats.css';
-import { getHourString } from '../../../utils/helpers';
+import { getClubYear, getHourString } from '../../../utils/helpers';
 import Input from '../../reusable/Input/Input';
 import { isEqual, reduce as lodashReduce } from 'lodash';
 import Button from '../../reusable/Button/Button';
@@ -18,17 +18,27 @@ export default function EditStats({ onBack }) {
     const [sortDirection, setSortDirection] = useState('asc');
     const [focusedInput, setFocusedInput] = useState(null);
 
+    console.log(user);
+
     useEffect(() => {
         if (!user?.allUserStatistics) return;
 
+        const currentYear = getClubYear(
+            user?.statsConfig?.startMonth,
+            user?.statsConfig?.startDay,
+        );
+
         const withTempHrs = {};
         Object.entries(user.allUserStatistics).forEach(([uid, stats]) => {
-            withTempHrs[uid] = {
-                ...stats,
-                tempHrs: String(Math.floor(stats.volunteerMinutes / 60)),
-                tempMins: String(stats.volunteerMinutes % 60),
-            };
+            if (stats[currentYear])
+                withTempHrs[uid] = {
+                    ...stats,
+                    tempHrs: String(Math.floor(stats.volunteerMinutes / 60)),
+                    tempMins: String(stats.volunteerMinutes % 60),
+                };
         });
+
+        console.log(withTempHrs);
 
         setNewStats(withTempHrs);
         setPrevStats(withTempHrs);
@@ -40,10 +50,10 @@ export default function EditStats({ onBack }) {
 
             if (fieldName === 'tempHrs' || fieldName === 'tempMins') {
                 const hrs = Number(
-                    fieldName === 'tempHrs' ? value : updatedUser.tempHrs
+                    fieldName === 'tempHrs' ? value : updatedUser.tempHrs,
                 );
                 const mins = Number(
-                    fieldName === 'tempMins' ? value : updatedUser.tempMins
+                    fieldName === 'tempMins' ? value : updatedUser.tempMins,
                 );
                 updatedUser.volunteerMinutes = hrs * 60 + mins;
             }
@@ -120,7 +130,7 @@ export default function EditStats({ onBack }) {
                 }
                 return result;
             },
-            []
+            [],
         );
     }
 
@@ -139,7 +149,7 @@ export default function EditStats({ onBack }) {
 
         const updatedKeys = getChangedKeys(
             cleanedNewStats,
-            user.allUserStatistics
+            user.allUserStatistics,
         );
 
         const { success } = await updateUserStatistics(
@@ -147,7 +157,7 @@ export default function EditStats({ onBack }) {
             user.allUserStatistics,
             updatedKeys,
             user.statsConfig.startMonth,
-            user.statsConfig.startDate
+            user.statsConfig.startDate,
         );
 
         if (!success) {
@@ -251,7 +261,7 @@ export default function EditStats({ onBack }) {
                                         .includes(query.toLowerCase()) ||
                                     stats.email
                                         .toLowerCase()
-                                        .includes(query.toLowerCase())
+                                        .includes(query.toLowerCase()),
                             )
                             .sort(sortStats)
                             .map(([uid, stats]) => (
@@ -269,7 +279,7 @@ export default function EditStats({ onBack }) {
                                                 updateUserField(
                                                     uid,
                                                     'name',
-                                                    e.target.value
+                                                    e.target.value,
                                                 )
                                             }
                                             onFocus={() =>
@@ -302,7 +312,7 @@ export default function EditStats({ onBack }) {
                                                 updateUserField(
                                                     uid,
                                                     'events',
-                                                    e.target.value
+                                                    e.target.value,
                                                 )
                                             }
                                             onFocus={() =>
@@ -334,7 +344,7 @@ export default function EditStats({ onBack }) {
                                                 updateUserField(
                                                     uid,
                                                     'tempHrs',
-                                                    e.target.value
+                                                    e.target.value,
                                                 )
                                             }
                                             onFocus={() =>
@@ -365,7 +375,7 @@ export default function EditStats({ onBack }) {
                                                 updateUserField(
                                                     uid,
                                                     'tempMins',
-                                                    e.target.value
+                                                    e.target.value,
                                                 )
                                             }
                                             onFocus={() =>
