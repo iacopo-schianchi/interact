@@ -17,8 +17,7 @@ export default function EditStats({ onBack }) {
     const [sortField, setSortField] = useState(null);
     const [sortDirection, setSortDirection] = useState('asc');
     const [focusedInput, setFocusedInput] = useState(null);
-
-    console.log(user);
+    const [onlyYearMembers, setOnlyYearMembers] = useState(true);
 
     useEffect(() => {
         if (!user?.allUserStatistics) return;
@@ -30,7 +29,7 @@ export default function EditStats({ onBack }) {
 
         const withTempHrs = {};
         Object.entries(user.allUserStatistics).forEach(([uid, stats]) => {
-            if (stats[currentYear])
+            if (!onlyYearMembers || stats[currentYear])
                 withTempHrs[uid] = {
                     ...stats,
                     tempHrs: String(Math.floor(stats.volunteerMinutes / 60)),
@@ -38,11 +37,9 @@ export default function EditStats({ onBack }) {
                 };
         });
 
-        console.log(withTempHrs);
-
         setNewStats(withTempHrs);
         setPrevStats(withTempHrs);
-    }, []);
+    }, [onlyYearMembers]);
 
     function updateUserField(uid, fieldName, value) {
         setNewStats((prev) => {
@@ -212,6 +209,23 @@ export default function EditStats({ onBack }) {
                 onChange={(e) => setQuery(e.target.value)}
                 bsIcon="search"
             />
+            <div className="view-toggle">
+                <button
+                    className={onlyYearMembers ? 'active' : ''}
+                    onClick={() => setOnlyYearMembers(true)}
+                >
+                    This year's members
+                </button>
+                <button
+                    className={!onlyYearMembers ? 'active' : ''}
+                    onClick={() => setOnlyYearMembers(false)}
+                >
+                    All years' members
+                </button>
+            </div>
+            <p className="small">
+                * Both show only stats for the current year.
+            </p>
             <table className="stats-table">
                 <thead>
                     <tr>
