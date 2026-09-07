@@ -25,6 +25,7 @@ export default function EditStats({ onBack }) {
     // add stats modal
     const [lastEvents, setLastEvents] = useState(1);
     const [lastVolunteerMinutes, setLastVolunteerMinutes] = useState(120);
+    const [selectedUids, setSelectedUids] = useState(new Set());
 
     useEffect(() => {
         if (!user?.allUserStatistics) return;
@@ -48,7 +49,10 @@ export default function EditStats({ onBack }) {
         setPrevStats(withTempHrs);
     }, [onlyYearMembers]);
 
-    function handleRowClick(uid) {
+    function handleRowClick(targetUids) {
+        const uidsToUpdate =
+            targetUids instanceof Set ? targetUids : new Set([targetUids]);
+
         openModal(
             <AddStatsModal
                 lastEvents={lastEvents}
@@ -58,27 +62,30 @@ export default function EditStats({ onBack }) {
                     setLastVolunteerMinutes(volunteerMinutes);
 
                     setNewStats((prev) => {
-                        const currentUser = prev[uid] || {};
+                        const updatedStats = { ...prev };
 
-                        const newEvents =
-                            Number(currentUser.events || 0) +
-                            Number(events || 0);
-                        const newTotalMinutes =
-                            Number(currentUser.volunteerMinutes || 0) +
-                            Number(volunteerMinutes || 0);
+                        uidsToUpdate.forEach((uid) => {
+                            const currentUser = updatedStats[uid] || {};
 
-                        const updatedUser = {
-                            ...currentUser,
-                            events: newEvents,
-                            volunteerMinutes: newTotalMinutes,
-                            tempHrs: String(Math.floor(newTotalMinutes / 60)),
-                            tempMins: String(newTotalMinutes % 60),
-                        };
+                            const newEvents =
+                                Number(currentUser.events || 0) +
+                                Number(events || 0);
+                            const newTotalMinutes =
+                                Number(currentUser.volunteerMinutes || 0) +
+                                Number(volunteerMinutes || 0);
 
-                        return {
-                            ...prev,
-                            [uid]: updatedUser,
-                        };
+                            updatedStats[uid] = {
+                                ...currentUser,
+                                events: newEvents,
+                                volunteerMinutes: newTotalMinutes,
+                                tempHrs: String(
+                                    Math.floor(newTotalMinutes / 60),
+                                ),
+                                tempMins: String(newTotalMinutes % 60),
+                            };
+                        });
+
+                        return updatedStats;
                     });
 
                     closeModal();
@@ -272,6 +279,15 @@ export default function EditStats({ onBack }) {
             <p className="small">
                 * Both show only stats for the current year.
             </p>
+            {selectedUids.size > 0 && (
+                <Button
+                    text="Add statistics"
+                    bsIcon="plus"
+                    onClick={() => handleRowClick(selectedUids)}
+                    type="accent"
+                    customStyles={{ width: 'fit-content' }}
+                />
+            )}
             <table className="stats-table">
                 <thead>
                     <tr>
@@ -362,6 +378,25 @@ export default function EditStats({ onBack }) {
                                                         'name'
                                                 ) {
                                                     el.focus();
+                                                }
+                                            }}
+                                        />
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedUids.has(uid)}
+                                            onChange={() => {
+                                                if (selectedUids.has(uid)) {
+                                                    setSelectedUids((prev) => {
+                                                        const newSet = new Set(
+                                                            prev,
+                                                        );
+                                                        newSet.delete(uid);
+                                                        return newSet;
+                                                    });
+                                                } else {
+                                                    setSelectedUids((prev) =>
+                                                        new Set(prev).add(uid),
+                                                    );
                                                 }
                                             }}
                                         />
