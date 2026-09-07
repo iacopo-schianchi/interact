@@ -280,13 +280,19 @@ export default function EditStats({ onBack }) {
                 * Both show only stats for the current year.
             </p>
             {selectedUids.size > 0 && (
-                <Button
-                    text="Add statistics"
-                    bsIcon="plus"
-                    onClick={() => handleRowClick(selectedUids)}
-                    type="accent"
-                    customStyles={{ width: 'fit-content' }}
-                />
+                <div style={{ display: 'flex', gap: 10 }}>
+                    <Button
+                        text="Add statistics"
+                        bsIcon="plus"
+                        onClick={() => handleRowClick(selectedUids)}
+                        type="accent"
+                    />
+                    <Button
+                        text="Deselect"
+                        bsIcon="x"
+                        onClick={() => setSelectedUids(new Set())}
+                    />
+                </div>
             )}
             <table className="stats-table">
                 <thead>
