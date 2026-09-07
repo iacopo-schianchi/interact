@@ -38,17 +38,19 @@ export default function AddEventModal({
                 totalSpots:
                     String(shift.totalSpots) ?? String(event?.totalSpots) ?? '',
                 shift: shift.shift,
-            })) || []
+            })) || [],
     );
     const [maxShifts, setMaxShifts] = useState(
-        meeting?.shiftEvents?.[event?.shiftEventId]?.maxShifts ?? null
+        meeting?.shiftEvents?.[event?.shiftEventId]?.maxShifts ?? null,
     );
     const { pushToast } = useToast();
     const meetingId = meeting.id;
 
     // restrictions state. ifNotIn: cannot be in prev event, ifIn: must be in prev event
     const [anyone, setAnyone] = useState(
-        !event?.minEvents && !event?.ifNotIn && !event?.ifIn
+        (typeof event?.minEvents !== 'number' || event?.minEvents === -100) &&
+            !event?.ifNotIn &&
+            !event?.ifIn,
     );
 
     // edit event if != null
@@ -63,7 +65,7 @@ export default function AddEventModal({
         endDate: null,
         ended: false,
         onlyBackup: true, // false = if they don't meet event/previous even requirements, they cannot sign up at all
-        minEvents: 0,
+        minEvents: -100,
         ifNotIn: null,
         ifIn: null,
     };
@@ -125,7 +127,7 @@ export default function AddEventModal({
             startDate: eventData.startDate.getTime(),
             endDate: eventData.endDate.getTime(),
             onlyBackup: anyone ? false : eventData.onlyBackup,
-            minEvents: anyone ? 0 : Number(eventData.minEvents),
+            minEvents: anyone ? -100 : Number(eventData.minEvents),
             ifNotIn: anyone ? null : eventData.ifNotIn,
             ifIn: anyone ? null : eventData.ifIn,
             shifts,
@@ -146,7 +148,7 @@ export default function AddEventModal({
                         ? Number(shift.totalSpots)
                         : 0,
                     shift: shift.shift,
-                })) ?? []
+                })) ?? [],
             );
             if (!success) {
                 pushToast({
@@ -182,8 +184,8 @@ export default function AddEventModal({
     function handleShiftChange(shiftId, field, value) {
         setShifts((prev) =>
             prev.map((shift) =>
-                shift.id === shiftId ? { ...shift, [field]: value } : shift
-            )
+                shift.id === shiftId ? { ...shift, [field]: value } : shift,
+            ),
         );
     }
 
@@ -411,7 +413,7 @@ export default function AddEventModal({
                                             'ifIn',
                                             e.target.value !== 'none'
                                                 ? e.target.value
-                                                : null
+                                                : null,
                                         )
                                     }
                                     value={eventData.ifIn}
@@ -434,7 +436,7 @@ export default function AddEventModal({
                                             'ifNotIn',
                                             e.target.value !== 'none'
                                                 ? e.target.value
-                                                : null
+                                                : null,
                                         )
                                     }
                                     value={eventData.ifNotIn}
@@ -482,7 +484,7 @@ export default function AddEventModal({
                                         handleShiftChange(
                                             shift.id,
                                             'startDate',
-                                            newTime
+                                            newTime,
                                         )
                                     }
                                 />
@@ -493,7 +495,7 @@ export default function AddEventModal({
                                         handleShiftChange(
                                             shift.id,
                                             'endDate',
-                                            newTime
+                                            newTime,
                                         )
                                     }
                                 />
@@ -514,7 +516,7 @@ export default function AddEventModal({
                                         handleShiftChange(
                                             shift.id,
                                             'eventCount',
-                                            e.target.value
+                                            e.target.value,
                                         )
                                     }
                                 />
@@ -527,7 +529,7 @@ export default function AddEventModal({
                                         handleShiftChange(
                                             shift.id,
                                             'totalSpots',
-                                            e.target.value
+                                            e.target.value,
                                         )
                                     }
                                 />

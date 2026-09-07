@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useUser } from '../../../context/UserContext';
 import './EditStats.css';
-import { getClubYear, getHourString } from '../../../utils/helpers';
+import { getClubYear } from '../../../utils/helpers';
 import Input from '../../reusable/Input/Input';
 import { isEqual, reduce as lodashReduce } from 'lodash';
 import Button from '../../reusable/Button/Button';
 import { updateUserStatistics } from '../../../requests/userRequests';
 import { useToast } from '../../../context/ToastContext';
+import { useModal } from '../../../context/ModalContext';
+import AddStatsModal from './AddStatsModal';
 
 export default function EditStats({ onBack }) {
     const { user } = useUser();
     const { pushToast } = useToast();
+    const { openModal, closeModal } = useModal();
     const [newStats, setNewStats] = useState();
     const [prevStats, setPrevStats] = useState();
     const [query, setQuery] = useState('');
@@ -18,6 +21,10 @@ export default function EditStats({ onBack }) {
     const [sortDirection, setSortDirection] = useState('asc');
     const [focusedInput, setFocusedInput] = useState(null);
     const [onlyYearMembers, setOnlyYearMembers] = useState(true);
+
+    // add stats modal
+    const [lastEvents, setLastEvents] = useState(1);
+    const [lastVolunteerMinutes, setLastVolunteerMinutes] = useState(120);
 
     useEffect(() => {
         if (!user?.allUserStatistics) return;
@@ -40,6 +47,45 @@ export default function EditStats({ onBack }) {
         setNewStats(withTempHrs);
         setPrevStats(withTempHrs);
     }, [onlyYearMembers]);
+
+    function handleRowClick(uid) {
+        openModal(
+            <AddStatsModal
+                lastEvents={lastEvents}
+                lastVolunteerMinutes={lastVolunteerMinutes}
+                onDone={({ events, volunteerMinutes }) => {
+                    setLastEvents(events);
+                    setLastVolunteerMinutes(volunteerMinutes);
+
+                    setNewStats((prev) => {
+                        const currentUser = prev[uid] || {};
+
+                        const newEvents =
+                            Number(currentUser.events || 0) +
+                            Number(events || 0);
+                        const newTotalMinutes =
+                            Number(currentUser.volunteerMinutes || 0) +
+                            Number(volunteerMinutes || 0);
+
+                        const updatedUser = {
+                            ...currentUser,
+                            events: newEvents,
+                            volunteerMinutes: newTotalMinutes,
+                            tempHrs: String(Math.floor(newTotalMinutes / 60)),
+                            tempMins: String(newTotalMinutes % 60),
+                        };
+
+                        return {
+                            ...prev,
+                            [uid]: updatedUser,
+                        };
+                    });
+
+                    closeModal();
+                }}
+            />,
+        );
+    }
 
     function updateUserField(uid, fieldName, value) {
         setNewStats((prev) => {
@@ -285,7 +331,12 @@ export default function EditStats({ onBack }) {
                                         uid == focusedInput?.uid ? 'hover' : ''
                                     }
                                 >
-                                    <td>
+                                    <td
+                                        style={{
+                                            display: 'flex',
+                                            gap: 5,
+                                        }}
+                                    >
                                         <input
                                             className="user-input"
                                             value={stats.name}
@@ -313,6 +364,14 @@ export default function EditStats({ onBack }) {
                                                     el.focus();
                                                 }
                                             }}
+                                        />
+                                        <Button
+                                            type="dark"
+                                            bsIcon="plus"
+                                            customStyles={{
+                                                padding: 5,
+                                            }}
+                                            onClick={() => handleRowClick(uid)}
                                         />
                                     </td>
                                     <td>{stats.email}</td>

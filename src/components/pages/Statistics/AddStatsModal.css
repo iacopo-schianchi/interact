@@ -1,0 +1,53 @@
+.add-stats-content {
+    width: 100vw;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: var(--header-text-color);
+}
+
+.form-group .hours-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-group .hours-container .user-input {
+    width: 60px;
+    text-align: center;
+}
+
+.form-group .user-input {
+    border: 1px var(--border-color) solid;
+    border-radius: var(--medium-radius);
+    padding: 10px 12px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+.form-group .user-input:focus {
+    border-color: var(--accent-color);
+}
+
+.form-group .hours-container p {
+    margin: 0;
+    font-weight: 500;
+    color: var(--body-text-color);
+}
+
+.form-group input[type='number']::-webkit-outer-spin-button,
+.form-group input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.form-group input[type='number'] {
+    --moz-appearance: textfield;
+}

@@ -95,7 +95,7 @@ export default function OfficerEvents() {
                             }
                             key={meeting.id}
                         />
-                    )
+                    ),
             )}
             <CreateMeeting />
         </div>
@@ -137,7 +137,7 @@ function Meeting({
             <AddEventModal
                 meeting={meeting}
                 lastMeetingEvents={lastMeeting?.events}
-            />
+            />,
         );
     }
 
@@ -147,7 +147,7 @@ function Meeting({
                 meeting={meeting}
                 event={event}
                 lastMeetingEvents={lastMeeting?.events}
-            />
+            />,
         );
     }
 
@@ -169,7 +169,7 @@ function Meeting({
                 bodyText="You will delete the meeting and all its events. This action cannot be undone"
                 onCancel={closeModal}
                 onConfirm={onDeleteMeeting}
-            />
+            />,
         );
     }
 
@@ -182,7 +182,7 @@ function Meeting({
                 onSelected={async (newDate) => {
                     const { success, message } = await editMeetingDate(
                         meeting.id,
-                        newDate
+                        newDate,
                     );
 
                     if (!success) {
@@ -194,14 +194,14 @@ function Meeting({
                         });
                     }
                 }}
-            />
+            />,
         );
     }
 
     async function confirmEndMeeting(eventAssignments) {
         const { success, message, code } = await endMeeting(
             meeting.id,
-            eventAssignments
+            eventAssignments,
         );
 
         if (!success && code === 'no_longer_exists') {
@@ -236,7 +236,7 @@ function Meeting({
             eventPreferences,
             newMeeting.id,
             newMeeting.shiftEvents,
-            newMeeting.events
+            newMeeting.events,
         );
 
         openModal(
@@ -244,7 +244,7 @@ function Meeting({
                 assignment={eventAssignments}
                 onSend={() => confirmEndMeeting(eventAssignments)}
                 events={newMeeting.events}
-            />
+            />,
         );
     }
 
@@ -359,7 +359,7 @@ function Meeting({
                                 .filter(
                                     (event) =>
                                         event.shiftEventId ===
-                                        eventIn.shiftEventId
+                                        eventIn.shiftEventId,
                                 )
                                 .forEach((e) => {
                                     if (e.shift > lastShift.shift)
@@ -372,19 +372,19 @@ function Meeting({
                                   ...eventIn,
                                   name: meeting.shiftEvents[
                                       eventIn.shiftEventId
-                                  ].name,
+                                  ]?.name,
                                   endDate: lastShift.endDate,
                                   shiftCount: lastShift.shift,
                                   shifts: meeting.events.filter(
                                       (event) =>
                                           event.shiftEventId ===
-                                          eventIn.shiftEventId
+                                          eventIn.shiftEventId,
                                   ),
                               }
                             : eventIn;
 
                         let attendButton = event.participants?.find(
-                            (p) => p.id == auth.currentUser.uid
+                            (p) => p.id == auth.currentUser.uid,
                         ) ? (
                             <Button
                                 text="Don't attend"
@@ -413,7 +413,7 @@ function Meeting({
                                                 event={event}
                                                 shifts={event.shifts}
                                                 meetingId={meeting.id}
-                                            />
+                                            />,
                                         )
                                     }
                                 />
@@ -491,7 +491,7 @@ function CreateMeeting() {
                     const newUUID = uuidv4();
                     const { success, message } = await createMeeting(
                         date,
-                        newUUID
+                        newUUID,
                     );
 
                     if (!success) {
@@ -505,7 +505,7 @@ function CreateMeeting() {
                 }}
                 defaultDate={nextTuesday}
                 minDate={lastMeeting}
-            />
+            />,
         );
     }
 
