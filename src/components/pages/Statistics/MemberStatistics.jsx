@@ -14,8 +14,8 @@ export default function MemberStatistics() {
     const [selectedYear, setSelectedYear] = useState(
         getClubYear(
             user?.statsConfig?.startMonth,
-            user?.statsConfig?.startDay
-        ) - 1
+            user?.statsConfig?.startDate,
+        ) - 1,
     );
 
     if (!userStatistics) return <Spinner text="Loading statistics..." />;
@@ -23,11 +23,11 @@ export default function MemberStatistics() {
     const startYear = user?.allUserStatistics?.[auth.currentUser.uid].startYear;
     const currentYear = getClubYear(
         user?.statsConfig?.startMonth,
-        user?.statsConfig?.startDay
+        user?.statsConfig?.startDate,
     );
     const years = Array.from(
         { length: currentYear - startYear + 1 },
-        (_, i) => startYear + i
+        (_, i) => startYear + i,
     );
 
     return (
@@ -48,7 +48,7 @@ export default function MemberStatistics() {
                     <h4>Volunteer hours</h4>
                     <h2>
                         {Math.floor(
-                            userStatistics.overall.volunteerMinutes / 60
+                            userStatistics.overall.volunteerMinutes / 60,
                         )}
                         h {userStatistics.overall.volunteerMinutes % 60}m
                     </h2>
@@ -79,7 +79,7 @@ export default function MemberStatistics() {
                             <h2>
                                 {Math.floor(
                                     userStatistics[selectedYear]
-                                        .volunteerMinutes / 60
+                                        .volunteerMinutes / 60,
                                 )}
                                 h{' '}
                                 {userStatistics[selectedYear].volunteerMinutes %

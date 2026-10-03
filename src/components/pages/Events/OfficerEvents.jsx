@@ -25,6 +25,7 @@ import EndMeetingModal from './modals/EndMeetingModal';
 import Spinner from '../../reusable/Spinner/Spinner';
 import { useToast } from '../../../context/ToastContext';
 import ShiftParticipantsModal from './modals/ShiftParticipantsModal';
+import getPriorityUsers from '../../../utils/userHelpers';
 
 export default function OfficerEvents() {
     const { meetings, loading: loadingMeeting, error } = useMeeting();
@@ -111,7 +112,7 @@ function Meeting({
 }) {
     const lastMeetingDate = lastMeeting?.date;
     const { openModal, closeModal } = useModal();
-    const { user } = useUser();
+    const { user, refetch: refetchUser } = useUser();
     const { pushToast } = useToast();
     const [closed, setClosed] = useState(!isLastEnded);
 
@@ -213,7 +214,10 @@ function Meeting({
     async function onEndMeeting() {
         const newMeeting = { ...meeting };
 
-        const newEvents = await getEventPreferences(meeting.id, meeting.events);
+        const [newEvents, freshUser] = await Promise.all([
+            getEventPreferences(meeting.id, meeting.events),
+            refetchUser(),
+        ]);
 
         if (!newEvents || newEvents.success == false) {
             pushToast({
@@ -228,15 +232,27 @@ function Meeting({
 
         const eventPreferences = newMeeting.events.map((event) => ({
             eventId: event.id,
-            totalSpots: event.totalSpots - event.participants.length,
+            totalSpots: event.totalSpots - (event.participants.length ?? 0),
             preferences: event.preferences,
         }));
+
+        const stats = freshUser?.allUserStatistics;
+        if (!stats) {
+            pushToast({
+                title: 'Unable to assign events',
+                body: "An error occurred while getting members' statistics. Please try refreshing the page.",
+                cancelMs: 4000,
+                bsIcon: 'exclamation-circle-fill',
+            });
+            return;
+        }
 
         const eventAssignments = assignEvents(
             eventPreferences,
             newMeeting.id,
             newMeeting.shiftEvents,
             newMeeting.events,
+            getPriorityUsers(stats),
         );
 
         openModal(

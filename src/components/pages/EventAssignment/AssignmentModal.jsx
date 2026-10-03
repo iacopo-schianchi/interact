@@ -6,6 +6,8 @@ import './AssignmentModal.css';
 import { getEventPreferences } from '../../../requests/meetingRequests';
 import { useToast } from '../../../context/ToastContext';
 import { useMeeting } from '../../../context/MeetingContext';
+import { useUser } from '../../../context/UserContext';
+import getPriorityUsers from '../../../utils/userHelpers';
 
 /**
  * Shows the events a user would get/be backup for
@@ -16,16 +18,18 @@ export default function AssignmentModal({ meeting }) {
     const [assignedUserEvents, setAssignedUserEvents] = useState([]);
     const [backupUserEvents, setBackupUserEvents] = useState([]);
 
+    const { refetch: refetchUser } = useUser();
+
     useEffect(() => {
         (async () => {
             if (!meeting) return;
 
             const newMeeting = { ...meeting };
 
-            const newEvents = await getEventPreferences(
-                meeting.id,
-                meeting.events
-            );
+            const [newEvents, freshUser] = await Promise.all([
+                getEventPreferences(meeting.id, meeting.events),
+                refetchUser(),
+            ]);
 
             if (!newEvents || newEvents.success == false) {
                 pushToast({
@@ -40,15 +44,28 @@ export default function AssignmentModal({ meeting }) {
 
             const eventPreferences = newMeeting.events.map((event) => ({
                 eventId: event.id,
-                totalSpots: event?.totalSpots - event?.participants?.length,
+                totalSpots:
+                    event?.totalSpots - (event?.participants?.length ?? 0),
                 preferences: event.preferences,
             }));
+
+            const stats = freshUser?.allUserStatistics;
+            if (!stats) {
+                pushToast({
+                    title: 'Unable to assign events',
+                    body: "An error occurred while getting members' statistics. Please try refreshing the page.",
+                    cancelMs: 4000,
+                    bsIcon: 'exclamation-circle-fill',
+                });
+                return;
+            }
 
             const assignedEvents = assignEvents(
                 eventPreferences,
                 newMeeting.id,
                 newMeeting.shiftEvents,
-                newMeeting.events
+                newMeeting.events,
+                getPriorityUsers(stats),
             );
 
             const assigned = [];
@@ -57,13 +74,13 @@ export default function AssignmentModal({ meeting }) {
             newMeeting.events.forEach((event) => {
                 if (
                     assignedEvents[event.id].participants.includes(
-                        auth.currentUser.uid
+                        auth.currentUser.uid,
                     )
                 ) {
                     assigned.push(event.id);
                 } else if (
                     assignedEvents[event.id].backups.includes(
-                        auth.currentUser.uid
+                        auth.currentUser.uid,
                     )
                 ) {
                     backups.push(event.id);
@@ -71,7 +88,7 @@ export default function AssignmentModal({ meeting }) {
             });
 
             setMeetings((prev) =>
-                prev.map((m) => (m.id === newMeeting.id ? newMeeting : m))
+                prev.map((m) => (m.id === newMeeting.id ? newMeeting : m)),
             );
             setAssignedUserEvents(assigned);
             setBackupUserEvents(backups);
@@ -88,24 +105,24 @@ export default function AssignmentModal({ meeting }) {
                 <ol>
                     {assignedUserEvents.map((eventId) => {
                         const event = meeting.events.find(
-                            (e) => e.id === eventId
+                            (e) => e.id === eventId,
                         );
                         const displayName = `${event.name}${
                             event.shiftEventId ? ` (shift ${event.shift})` : ''
                         }`;
-                        return <li>{displayName}</li>;
+                        return <li key={eventId}>{displayName}</li>;
                     })}
                 </ol>
                 <h4>Backup events</h4>
                 <ol>
                     {backupUserEvents.map((eventId) => {
                         const event = meeting.events.find(
-                            (e) => e.id === eventId
+                            (e) => e.id === eventId,
                         );
                         const displayName = `${event.name}${
                             event.shiftEventId ? ` (shift ${event.shift})` : ''
                         }`;
-                        return <li>{displayName}</li>;
+                        return <li key={eventId}>{displayName}</li>;
                     })}
                 </ol>
             </div>

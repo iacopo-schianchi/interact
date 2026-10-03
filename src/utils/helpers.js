@@ -3,6 +3,8 @@ import { db } from '../firebase';
 import solver from 'javascript-lp-solver';
 import seedrandom from 'seedrandom';
 
+// TODO [cleanup]: move helpers to dedicated files
+
 export function mapToArray(map) {
     return Object.entries(map).map(([key, value]) => ({
         id: key,
@@ -64,7 +66,7 @@ export const deleteMeetingRecursively = async (docRef) => {
     for (const eventDoc of eventsSnapshot.docs) {
         const participationColRef = collection(
             eventDoc.ref,
-            'participationInfo'
+            'participationInfo',
         );
         const participationSnapshot = await getDocs(participationColRef);
 
@@ -187,17 +189,28 @@ function solveILP({ nodes, weights, succ }, max_size) {
 }
 
 /**
+ * Temporary greedy bonus for members with 0 events to get their first.
+ * Works fine, but could be improved to a global ILP across all events if needed
+ */
+const PRIORITY_BONUS = 1000;
+
+/**
  * Converts event preferences to graph
  *
  * eventPreferences: { [uid]: {rank, friends}, ... }
  */
-const eventToGraph = (eventPreferences, seed) => {
+const eventToGraph = (eventPreferences, seed, priorityUids = new Set()) => {
     // sort using seed for deterministic results
     const rng = seedrandom(seed);
-    const nodes = seededShuffle(Object.keys(eventPreferences), rng);
+    const nodes = seededShuffle(Object.keys(eventPreferences).sort(), rng);
 
     const weights = {};
-    nodes.forEach((node) => (weights[node] = eventPreferences[node].rank));
+    nodes.forEach(
+        (node) =>
+            (weights[node] =
+                eventPreferences[node].rank -
+                (priorityUids.has(node) ? PRIORITY_BONUS : 0)),
+    );
     const edges = [];
     for (const node of nodes) {
         for (const friend of eventPreferences[node].friends) {
@@ -271,19 +284,24 @@ export const normalizeRankings = (eventPreferencesArray) => {
     return eventsCopy;
 };
 
-export const assignToEvent = (preferences, totalSpots, meetingId) => {
+export const assignToEvent = (
+    preferences,
+    totalSpots,
+    meetingId,
+    priorityUids = new Set(),
+) => {
     const validPreferences = Object.fromEntries(
-        Object.entries(preferences).filter(([_uid, pref]) => pref.rank !== -1)
+        Object.entries(preferences).filter(([_uid, pref]) => pref.rank !== -1),
     );
     const backupPreferences = Object.fromEntries(
-        Object.entries(preferences).filter(([_uid, pref]) => pref.rank === -1)
+        Object.entries(preferences).filter(([_uid, pref]) => pref.rank === -1),
     );
 
-    const G = eventToGraph(validPreferences, meetingId);
+    const G = eventToGraph(validPreferences, meetingId, priorityUids);
     const assigned = solveILP(G, totalSpots);
     const backups = [
         ...G.nodes.filter((v) => !assigned.includes(v)),
-        ...Object.keys(backupPreferences),
+        ...Object.keys(backupPreferences).sort(),
     ];
 
     return { assigned, backups };
@@ -323,11 +341,13 @@ export const assignEvents = (
     eventPreferencesInput,
     meetingId,
     shiftEvents,
-    events
+    events,
+    priorityUsers = new Set(),
 ) => {
     const eventPreferences = normalizeRankings(eventPreferencesInput);
     const eventAssignment = {};
     const userShiftEvents = {};
+    const assignedCounts = {};
 
     // assign for each event
     for (const event of eventPreferences) {
@@ -345,26 +365,43 @@ export const assignEvents = (
             const participantEvents = findParticipantEvents(
                 uid,
                 eventAssignment,
-                events
+                events,
             );
             if (
                 eventTimesOverlap(
                     participantEvents,
                     eventInfo.startDate,
                     eventInfo.endDate,
-                    eventInfo.shiftEventId
+                    eventInfo.shiftEventId,
                 )
             ) {
                 event.preferences[uid] = { ...prefs, rank: -1 };
             }
         });
 
+        const priorityUids = new Set(
+            Object.entries(event.preferences)
+                .filter(
+                    ([uid, p]) =>
+                        p.rank !== -1 &&
+                        priorityUsers.has(uid) &&
+                        !assignedCounts[uid],
+                )
+                .map(([uid]) => uid),
+        );
+
         const { assigned, backups } = assignToEvent(
             event.preferences,
             event.totalSpots,
-            meetingId
+            meetingId,
+            priorityUids,
         );
         eventAssignment[event.eventId] = { participants: assigned, backups };
+
+        assigned.forEach((uid) => {
+            assignedCounts[uid] = (assignedCounts[uid] || 0) + 1;
+        });
+
         if (eventInfo.shiftEventId) {
             assigned.forEach((uid) => {
                 userShiftEvents[eventInfo.shiftEventId] =
@@ -380,7 +417,11 @@ export const assignEvents = (
                 event.preferences &&
                 event.preferences[b] &&
                 event.preferences[b].rank;
-            if (typeof rankInThis !== 'number' || !isFinite(rankInThis))
+            if (
+                typeof rankInThis !== 'number' ||
+                !isFinite(rankInThis) ||
+                rankInThis < 1
+            )
                 continue;
 
             for (const otherEv of eventPreferences) {
@@ -403,14 +444,14 @@ export const meetsEventRequirements = (
     event,
     userStatistics,
     prevEvents,
-    uid
+    uid,
 ) => {
     if ((userStatistics?.events ?? 0) < event?.minEvents) return false;
 
     if (event.ifIn) {
         const requiredEvent = prevEvents?.find((e) => e.id === event.ifIn);
         const isInRequiredEvent = requiredEvent?.participants?.some(
-            (p) => p.id === uid
+            (p) => p.id === uid,
         );
         if (!isInRequiredEvent) return false;
     }
@@ -418,7 +459,7 @@ export const meetsEventRequirements = (
     if (event.ifNotIn) {
         const prohibitedEvent = prevEvents?.find((e) => e.id === event.ifNotIn);
         const isInProhibitedEvent = prohibitedEvent?.participants?.some(
-            (p) => p.id === uid
+            (p) => p.id === uid,
         );
         if (isInProhibitedEvent) return false;
     }
@@ -433,7 +474,7 @@ export const getClubYear = (separatorMonth, separatorDate) => {
     const boundaryDate = new Date(
         year,
         (separatorMonth ?? 5) - 1,
-        separatorDate ?? 18
+        separatorDate ?? 18,
     );
 
     return now < boundaryDate ? year - 1 : year;
@@ -527,13 +568,13 @@ async function compressImage(file, maxSizeKB = 700, maxWidth = 2048) {
 
     let quality = 1;
     let blob = await new Promise((res) =>
-        canvas.toBlob(res, 'image/jpeg', quality)
+        canvas.toBlob(res, 'image/jpeg', quality),
     );
 
     while (blob.size / 1024 > maxSizeKB && quality > 0.1) {
         quality -= 0.005;
         blob = await new Promise((res) =>
-            canvas.toBlob(res, 'image/jpeg', quality)
+            canvas.toBlob(res, 'image/jpeg', quality),
         );
     }
 
@@ -550,7 +591,7 @@ export async function compressAllImages(files) {
             console.warn(
                 'Skipping file (not an image or error):',
                 file.name,
-                err
+                err,
             );
         }
     }

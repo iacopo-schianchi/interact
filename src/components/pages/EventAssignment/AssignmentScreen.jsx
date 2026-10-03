@@ -6,15 +6,18 @@ import { getEventPreferences } from '../../../requests/meetingRequests';
 import Spinner from '../../reusable/Spinner/Spinner';
 import Button from '../../reusable/Button/Button';
 import { useMeeting } from '../../../context/MeetingContext';
+import getPriorityUsers from '../../../utils/userHelpers';
+import { useToast } from '../../../context/ToastContext';
 
 export default function AssignmentScreen({ meeting, onBack }) {
-    const { user } = useUser();
+    const { user, refetch: refetchUser } = useUser();
     const { setMeetings } = useMeeting();
     const [eventsVisible, setEventsVisible] = useState(
-        Object.fromEntries(meeting.events.map((event) => [event.id, true]))
+        Object.fromEntries(meeting.events.map((event) => [event.id, true])),
     );
     const [loading, setLoading] = useState(false);
     const [assignedEvents, setAssignedEvents] = useState({});
+    const { pushToast } = useToast();
 
     async function refetchPreferences() {
         setLoading(true);
@@ -22,19 +25,36 @@ export default function AssignmentScreen({ meeting, onBack }) {
         const newMeeting = { ...meeting };
         if (!newMeeting) return;
 
-        const newEvents = await getEventPreferences(meeting.id, meeting.events);
+        const [newEvents, freshUser] = await Promise.all([
+            getEventPreferences(meeting.id, meeting.events),
+            refetchUser(),
+        ]);
         newMeeting.events = newEvents;
+        const stats = freshUser?.allUserStatistics;
 
         const eventPreferences = newMeeting.events.map((event) => ({
             eventId: event.id,
             totalSpots: event.totalSpots - (event?.participants?.length ?? 0),
             preferences: event.preferences,
         }));
+
+        if (!stats) {
+            pushToast({
+                title: 'Unable to assign events',
+                body: "An error occurred while getting members' statistics. Please try refreshing the page.",
+                cancelMs: 4000,
+                bsIcon: 'exclamation-circle-fill',
+            });
+            setLoading(false);
+            return;
+        }
+
         let assignedEvents = assignEvents(
             eventPreferences,
             newMeeting.id,
             newMeeting.shiftEvents,
-            newMeeting.events
+            newMeeting.events,
+            getPriorityUsers(stats),
         );
         newMeeting.events.forEach(
             (event) =>
@@ -47,12 +67,12 @@ export default function AssignmentScreen({ meeting, onBack }) {
                         ...assignedEvents[event.id].backups,
                         ...(event?.backups?.map((p) => p.id) ?? []),
                     ],
-                })
+                }),
         );
 
         setAssignedEvents(assignedEvents);
         setMeetings((prev) =>
-            prev.map((m) => (m.id === newMeeting.id ? newMeeting : m))
+            prev.map((m) => (m.id === newMeeting.id ? newMeeting : m)),
         );
         setLoading(false);
     }
@@ -61,7 +81,7 @@ export default function AssignmentScreen({ meeting, onBack }) {
         (async () => await refetchPreferences())();
     }, []);
 
-    if (!user?.allUserStatistics) return;
+    // if (!user?.allUserStatistics) return;
 
     return (
         <div className="assignment-screen page">
@@ -96,14 +116,14 @@ export default function AssignmentScreen({ meeting, onBack }) {
             {Object.entries(assignedEvents).map(
                 ([eventId, { participants, backups }]) => {
                     const event = meeting.events.find(
-                        (event) => event.id === eventId
+                        (event) => event.id === eventId,
                     );
                     const displayName = `${event.name}${
                         event.shiftEventId ? ` (shift ${event.shift})` : ''
                     }`;
 
                     return (
-                        <div>
+                        <div key={eventId}>
                             <div style={{ display: 'flex', marginLeft: -36 }}>
                                 <button
                                     style={{
@@ -170,7 +190,7 @@ export default function AssignmentScreen({ meeting, onBack }) {
                             </div>
                         </div>
                     );
-                }
+                },
             )}
         </div>
     );

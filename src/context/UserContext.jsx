@@ -16,8 +16,8 @@ export const UserProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    const fetchUser = async (firebaseUser) => {
-        setLoading(true);
+    const fetchUser = async (firebaseUser, { silent = false } = {}) => {
+        if (!silent) setLoading(true);
         setError(null);
         try {
             const roleData = await getRoles();
@@ -30,31 +30,40 @@ export const UserProvider = ({ children }) => {
             if (userRole.role === 'sponsor') {
                 const { data: stats } = await getAllUsersSponsor(
                     statsConfig.startMonth,
-                    statsConfig.startDate
+                    statsConfig.startDate,
                 );
                 allUserStatistics = stats;
             } else {
                 const { data: stats } = await getAllUsers(
                     auth.currentUser.uid,
                     statsConfig.startMonth,
-                    statsConfig.startDate
+                    statsConfig.startDate,
                 );
                 allUserStatistics = stats;
             }
 
-            setUser({
+            const newUser = {
                 roles: roleData,
                 ...userRole,
                 allUserStatistics,
                 statsConfig,
-            });
+            };
+
+            setUser(newUser);
+            return newUser;
         } catch (err) {
             setError(err.message);
-            setUser(null);
+            if (!silent) setUser(null);
+            return null;
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     };
+
+    const refetch = (opts) =>
+        auth.currentUser
+            ? fetchUser(auth.currentUser, { silent: true, ...opts })
+            : Promise.resolve(null);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -68,9 +77,11 @@ export const UserProvider = ({ children }) => {
         return () => unsubscribe();
     }, [auth]);
 
+    console.log(user);
+
     return (
         <UserContext.Provider
-            value={{ user, setUser, loading, error, refetch: fetchUser }}
+            value={{ user, setUser, loading, error, refetch }}
         >
             {children}
         </UserContext.Provider>

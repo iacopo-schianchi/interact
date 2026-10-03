@@ -32,7 +32,7 @@ export default function EditStats({ onBack }) {
 
         const currentYear = getClubYear(
             user?.statsConfig?.startMonth,
-            user?.statsConfig?.startDay,
+            user?.statsConfig?.startDate,
         );
 
         const withTempHrs = {};
@@ -184,6 +184,18 @@ export default function EditStats({ onBack }) {
         );
     }
 
+    function selectUid(uid) {
+        if (selectedUids.has(uid)) {
+            setSelectedUids((prev) => {
+                const newSet = new Set(prev);
+                newSet.delete(uid);
+                return newSet;
+            });
+        } else {
+            setSelectedUids((prev) => new Set(prev).add(uid));
+        }
+    }
+
     async function handleSave() {
         const cleanedNewStats = {};
 
@@ -229,6 +241,16 @@ export default function EditStats({ onBack }) {
         setPrevStats(newStats);
     }
 
+    const sortedUsers = newStats
+        ? Object.entries(newStats)
+              .filter(
+                  ([_, stats]) =>
+                      stats.name.toLowerCase().includes(query.toLowerCase()) ||
+                      stats.email.toLowerCase().includes(query.toLowerCase()),
+              )
+              .sort(sortStats)
+        : null;
+
     return (
         <div className="edit-stats page">
             <h1>Edit statistics</h1>
@@ -261,6 +283,10 @@ export default function EditStats({ onBack }) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 bsIcon="search"
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && sortedUsers?.[0]?.[0])
+                        selectUid(sortedUsers[0][0]);
+                }}
             />
             <div className="view-toggle">
                 <button
@@ -282,7 +308,7 @@ export default function EditStats({ onBack }) {
             {selectedUids.size > 0 && (
                 <div style={{ display: 'flex', gap: 10 }}>
                     <Button
-                        text="Add statistics"
+                        text={`Add statistics (${selectedUids.size})`}
                         bsIcon="plus"
                         onClick={() => handleRowClick(selectedUids)}
                         type="accent"
@@ -335,185 +361,162 @@ export default function EditStats({ onBack }) {
                 </thead>
                 <tbody>
                     {newStats &&
-                        Object.entries(newStats)
-                            .filter(
-                                ([_, stats]) =>
-                                    stats.name
-                                        .toLowerCase()
-                                        .includes(query.toLowerCase()) ||
-                                    stats.email
-                                        .toLowerCase()
-                                        .includes(query.toLowerCase()),
-                            )
-                            .sort(sortStats)
-                            .map(([uid, stats]) => (
-                                <tr
-                                    key={uid}
-                                    className={
-                                        uid == focusedInput?.uid ? 'hover' : ''
-                                    }
+                        sortedUsers.map(([uid, stats]) => (
+                            <tr
+                                key={uid}
+                                className={
+                                    uid == focusedInput?.uid ? 'hover' : ''
+                                }
+                            >
+                                <td
+                                    style={{
+                                        display: 'flex',
+                                        gap: 5,
+                                    }}
                                 >
-                                    <td
-                                        style={{
-                                            display: 'flex',
-                                            gap: 5,
+                                    <input
+                                        className="user-input"
+                                        value={stats.name}
+                                        onChange={(e) =>
+                                            updateUserField(
+                                                uid,
+                                                'name',
+                                                e.target.value,
+                                            )
+                                        }
+                                        onFocus={() =>
+                                            setFocusedInput({
+                                                uid,
+                                                fieldName: 'name',
+                                            })
+                                        }
+                                        onBlur={() => setFocusedInput(null)}
+                                        ref={(el) => {
+                                            if (
+                                                el &&
+                                                focusedInput?.uid === uid &&
+                                                focusedInput?.fieldName ===
+                                                    'name'
+                                            ) {
+                                                el.focus();
+                                            }
                                         }}
-                                    >
-                                        <input
-                                            className="user-input"
-                                            value={stats.name}
-                                            onChange={(e) =>
-                                                updateUserField(
-                                                    uid,
-                                                    'name',
-                                                    e.target.value,
-                                                )
+                                    />
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedUids.has(uid)}
+                                        onChange={() => {
+                                            selectUid(uid);
+                                        }}
+                                    />
+                                    <Button
+                                        type="dark"
+                                        bsIcon="plus"
+                                        customStyles={{
+                                            padding: 5,
+                                        }}
+                                        onClick={() => handleRowClick(uid)}
+                                    />
+                                </td>
+                                <td>{stats.email}</td>
+                                <td>
+                                    <input
+                                        className="user-input"
+                                        type="number"
+                                        onWheel={(e) => e.target.blur()}
+                                        value={stats.events}
+                                        onChange={(e) =>
+                                            updateUserField(
+                                                uid,
+                                                'events',
+                                                e.target.value,
+                                            )
+                                        }
+                                        onFocus={() =>
+                                            setFocusedInput({
+                                                uid,
+                                                fieldName: 'events',
+                                            })
+                                        }
+                                        onBlur={() => setFocusedInput(null)}
+                                        ref={(el) => {
+                                            if (
+                                                el &&
+                                                focusedInput?.uid === uid &&
+                                                focusedInput?.fieldName ===
+                                                    'events'
+                                            ) {
+                                                el.focus();
                                             }
-                                            onFocus={() =>
-                                                setFocusedInput({
-                                                    uid,
-                                                    fieldName: 'name',
-                                                })
+                                        }}
+                                    />
+                                </td>
+                                <td className="hours-container">
+                                    <input
+                                        className="user-input"
+                                        type="number"
+                                        onWheel={(e) => e.target.blur()}
+                                        value={stats.tempHrs}
+                                        onChange={(e) =>
+                                            updateUserField(
+                                                uid,
+                                                'tempHrs',
+                                                e.target.value,
+                                            )
+                                        }
+                                        onFocus={() =>
+                                            setFocusedInput({
+                                                uid,
+                                                fieldName: 'tempHrs',
+                                            })
+                                        }
+                                        onBlur={() => setFocusedInput(null)}
+                                        ref={(el) => {
+                                            if (
+                                                el &&
+                                                focusedInput?.uid === uid &&
+                                                focusedInput?.fieldName ===
+                                                    'tempHrs'
+                                            ) {
+                                                el.focus();
                                             }
-                                            onBlur={() => setFocusedInput(null)}
-                                            ref={(el) => {
-                                                if (
-                                                    el &&
-                                                    focusedInput?.uid === uid &&
-                                                    focusedInput?.fieldName ===
-                                                        'name'
-                                                ) {
-                                                    el.focus();
-                                                }
-                                            }}
-                                        />
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedUids.has(uid)}
-                                            onChange={() => {
-                                                if (selectedUids.has(uid)) {
-                                                    setSelectedUids((prev) => {
-                                                        const newSet = new Set(
-                                                            prev,
-                                                        );
-                                                        newSet.delete(uid);
-                                                        return newSet;
-                                                    });
-                                                } else {
-                                                    setSelectedUids((prev) =>
-                                                        new Set(prev).add(uid),
-                                                    );
-                                                }
-                                            }}
-                                        />
-                                        <Button
-                                            type="dark"
-                                            bsIcon="plus"
-                                            customStyles={{
-                                                padding: 5,
-                                            }}
-                                            onClick={() => handleRowClick(uid)}
-                                        />
-                                    </td>
-                                    <td>{stats.email}</td>
-                                    <td>
-                                        <input
-                                            className="user-input"
-                                            type="number"
-                                            onWheel={(e) => e.target.blur()}
-                                            value={stats.events}
-                                            onChange={(e) =>
-                                                updateUserField(
-                                                    uid,
-                                                    'events',
-                                                    e.target.value,
-                                                )
+                                        }}
+                                    />
+                                    <p>h </p>
+                                    <input
+                                        className="user-input"
+                                        type="number"
+                                        onWheel={(e) => e.target.blur()}
+                                        value={stats.tempMins}
+                                        onChange={(e) =>
+                                            updateUserField(
+                                                uid,
+                                                'tempMins',
+                                                e.target.value,
+                                            )
+                                        }
+                                        onFocus={() =>
+                                            setFocusedInput({
+                                                uid,
+                                                fieldName: 'tempMins',
+                                            })
+                                        }
+                                        onBlur={() => setFocusedInput(null)}
+                                        ref={(el) => {
+                                            if (
+                                                el &&
+                                                focusedInput?.uid === uid &&
+                                                focusedInput?.fieldName ===
+                                                    'tempMins'
+                                            ) {
+                                                el.focus();
                                             }
-                                            onFocus={() =>
-                                                setFocusedInput({
-                                                    uid,
-                                                    fieldName: 'events',
-                                                })
-                                            }
-                                            onBlur={() => setFocusedInput(null)}
-                                            ref={(el) => {
-                                                if (
-                                                    el &&
-                                                    focusedInput?.uid === uid &&
-                                                    focusedInput?.fieldName ===
-                                                        'events'
-                                                ) {
-                                                    el.focus();
-                                                }
-                                            }}
-                                        />
-                                    </td>
-                                    <td className="hours-container">
-                                        <input
-                                            className="user-input"
-                                            type="number"
-                                            onWheel={(e) => e.target.blur()}
-                                            value={stats.tempHrs}
-                                            onChange={(e) =>
-                                                updateUserField(
-                                                    uid,
-                                                    'tempHrs',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            onFocus={() =>
-                                                setFocusedInput({
-                                                    uid,
-                                                    fieldName: 'tempHrs',
-                                                })
-                                            }
-                                            onBlur={() => setFocusedInput(null)}
-                                            ref={(el) => {
-                                                if (
-                                                    el &&
-                                                    focusedInput?.uid === uid &&
-                                                    focusedInput?.fieldName ===
-                                                        'tempHrs'
-                                                ) {
-                                                    el.focus();
-                                                }
-                                            }}
-                                        />
-                                        <p>h </p>
-                                        <input
-                                            className="user-input"
-                                            type="number"
-                                            onWheel={(e) => e.target.blur()}
-                                            value={stats.tempMins}
-                                            onChange={(e) =>
-                                                updateUserField(
-                                                    uid,
-                                                    'tempMins',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            onFocus={() =>
-                                                setFocusedInput({
-                                                    uid,
-                                                    fieldName: 'tempMins',
-                                                })
-                                            }
-                                            onBlur={() => setFocusedInput(null)}
-                                            ref={(el) => {
-                                                if (
-                                                    el &&
-                                                    focusedInput?.uid === uid &&
-                                                    focusedInput?.fieldName ===
-                                                        'tempMins'
-                                                ) {
-                                                    el.focus();
-                                                }
-                                            }}
-                                        />
-                                        <p>m</p>
-                                    </td>
-                                </tr>
-                            ))}
+                                        }}
+                                    />
+                                    <p>m</p>
+                                </td>
+                            </tr>
+                        ))}
                 </tbody>
             </table>
         </div>
