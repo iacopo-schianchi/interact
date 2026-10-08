@@ -64,7 +64,7 @@ export default function MemberEvents() {
                             meeting={currentMeeting}
                         />
                     )}
-                </>
+                </>,
             );
             return;
         }
@@ -81,7 +81,7 @@ export default function MemberEvents() {
                         If you are at the meeting, make sure you added yourself
                         to the attendance list.
                     </p>
-                </>
+                </>,
             );
             return;
         }
@@ -101,7 +101,7 @@ export default function MemberEvents() {
                 ) : (
                     <p>No events for this meeting</p>
                 )}
-            </>
+            </>,
         );
     }, [meetings, user]);
 
@@ -128,7 +128,7 @@ function YourEvents({ events, userEvents, meeting }) {
 
     function cancelEvent(event) {
         openModal(
-            <CancelModal event={event} onConfirm={() => onCancel(event)} />
+            <CancelModal event={event} onConfirm={() => onCancel(event)} />,
         );
     }
 
@@ -137,7 +137,7 @@ function YourEvents({ events, userEvents, meeting }) {
             (event) =>
                 userEvents?.[event.id] &&
                 userEvents[event.id].cancelled == false &&
-                userEvents[event.id].backup == false
+                userEvents[event.id].backup == false,
         )
         .map((eventIn) => {
             let lastShift = eventIn;
@@ -145,7 +145,7 @@ function YourEvents({ events, userEvents, meeting }) {
             if (eventIn.shiftEventId) {
                 meeting.events
                     .filter(
-                        (event) => event.shiftEventId === eventIn.shiftEventId
+                        (event) => event.shiftEventId === eventIn.shiftEventId,
                     )
                     .forEach((e) => {
                         if (e.shift > lastShift.shift) lastShift = e;
@@ -199,7 +199,7 @@ function OpenEvents({ events, meeting }) {
         .filter((event) => {
             if (
                 event?.participants?.some(
-                    (participant) => participant.id == auth.currentUser.uid
+                    (participant) => participant.id == auth.currentUser.uid,
                 )
             ) {
                 return false;
@@ -217,7 +217,7 @@ function OpenEvents({ events, meeting }) {
             if (eventIn.shiftEventId) {
                 meeting?.events
                     ?.filter(
-                        (event) => event.shiftEventId === eventIn.shiftEventId
+                        (event) => event.shiftEventId === eventIn.shiftEventId,
                     )
                     .forEach((e) => {
                         if (e.shift > lastShift.shift) lastShift = e;
@@ -274,6 +274,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
         usePreferences();
     const { refetchPreferences } = useMeeting();
     const { openModal } = useModal();
+    const { user } = useUser();
     const [view, setView] = useState('list'); // "list" | "calendar"
 
     useEffect(() => {
@@ -308,7 +309,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
     function removeEvent(eventId) {
         setPreferences((prev) => {
             const updated = prev.filter(
-                (preference) => preference.eventId !== eventId
+                (preference) => preference.eventId !== eventId,
             );
 
             const ranked = updated.map((pref, idx) =>
@@ -317,7 +318,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                     : {
                           ...pref,
                           rank: idx + 1,
-                      }
+                      },
             );
 
             return ranked;
@@ -355,11 +356,10 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                     text="Hypothetical events"
                     customStyles={{ width: 'fit-content' }}
                     onClick={async () => {
-                        const updatedMeetings = await refetchPreferences(
-                            meeting
-                        );
+                        const updatedMeetings =
+                            await refetchPreferences(meeting);
                         openModal(
-                            <AssignmentModal meeting={updatedMeetings} />
+                            <AssignmentModal meeting={updatedMeetings} />,
                         );
                     }}
                 />
@@ -447,7 +447,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                     meeting.events
                         .filter(
                             (event) =>
-                                event.shiftEventId === eventIn.shiftEventId
+                                event.shiftEventId === eventIn.shiftEventId,
                         )
                         .forEach((e) => {
                             if (e.shift > lastShift.shift) lastShift = e;
@@ -461,7 +461,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                     : eventIn;
 
                 const eventPref = preferences?.find(
-                    (preference) => preference.eventId === event.id
+                    (preference) => preference.eventId === event.id,
                 );
 
                 let actions = eventPref ? (
@@ -487,7 +487,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                                         setPreferences={setPreferences}
                                         prevEvents={lastMeeting?.events ?? []}
                                         events={events}
-                                    />
+                                    />,
                                 )
                             }
                         />,
@@ -501,7 +501,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                                         eventId={event.id}
                                         preferences={preferences}
                                         setPreferences={setPreferences}
-                                    />
+                                    />,
                                 )
                             }
                         />,
@@ -522,7 +522,8 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
                         event,
                         userStatistics,
                         lastMeeting?.events,
-                        auth.currentUser.uid
+                        auth.currentUser.uid,
+                        user?.statsConfig?.bannedEmails || [],
                     );
 
                 if (!meetsRequirements && event.onlyBackup) {
@@ -565,7 +566,7 @@ function WeeklyEvents({ events, lastMeeting, userStatistics, meeting }) {
 
                 // block preference if already signed up
                 const isSignedUp = !!event?.participants?.some(
-                    (participant) => participant.id == auth.currentUser.uid
+                    (participant) => participant.id == auth.currentUser.uid,
                 );
                 if (isSignedUp)
                     actions = <p>You are already signed up for this event</p>;

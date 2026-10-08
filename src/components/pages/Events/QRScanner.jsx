@@ -33,7 +33,8 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                   events.find((e) => e.id === eventId),
                   scannedUser,
                   prevEvents,
-                  result
+                  result,
+                  user?.statsConfig?.bannedEmails || [],
               )
             : false;
 
@@ -59,7 +60,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
             userPreferenceFromEvents(events, result);
         let newIndex = userPreferences.length + 1;
         const isPreference = !!userPreferences?.find(
-            (p) => p.eventId === eventId
+            (p) => p.eventId === eventId,
         );
         const scannedUser = user?.allUserStatistics?.[result];
 
@@ -71,7 +72,8 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                       events.find((e) => e.id === eventId),
                       scannedUser,
                       prevEvents,
-                      result
+                      result,
+                      user?.statsConfig?.bannedEmails || [],
                   )
                 : false;
 
@@ -137,7 +139,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                     if (result) {
                         setResult(result.getText());
                     }
-                }
+                },
             );
             setControls(readerControls);
             return readerControls.stop;
@@ -147,7 +149,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
     const switchCamera = () => {
         if (devices.length <= 1) return;
         const currentIndex = devices.findIndex(
-            (d) => d.deviceId === selectedDeviceId
+            (d) => d.deviceId === selectedDeviceId,
         );
         const nextDevice = devices[(currentIndex + 1) % devices.length];
         setSelectedDeviceId(nextDevice.deviceId);
@@ -178,7 +180,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
         let newPrefs = [...prevPreferences];
 
         const prevPref = prevPreferences.find(
-            (pref) => pref.eventId === eventId
+            (pref) => pref.eventId === eventId,
         );
         const prevRank = prevPref?.rank;
 
@@ -191,7 +193,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                 newPrefs = newPrefs.map((pref) =>
                     pref.rank >= selectedRank
                         ? { ...pref, rank: pref.rank + 1 }
-                        : pref
+                        : pref,
                 );
                 newPrefs.push(newEventPref);
             }
@@ -244,7 +246,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
             newPrefs,
             prevPreferences,
             meetingId,
-            result
+            result,
         );
         if (success)
             pushToast({
@@ -340,7 +342,7 @@ export default function QRScanner({ events, prevEvents, meetingId, onClose }) {
                                         : userPreferences?.length + 1
                                     : 0,
                             },
-                            (_, i) => i + 1
+                            (_, i) => i + 1,
                         ).map((rank) => (
                             <option value={rank}>{rank}</option>
                         ))}

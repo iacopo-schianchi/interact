@@ -445,6 +445,7 @@ export const meetsEventRequirements = (
     userStatistics,
     prevEvents,
     uid,
+    bannedEmails = [],
 ) => {
     if ((userStatistics?.events ?? 0) < event?.minEvents) return false;
 
@@ -463,6 +464,8 @@ export const meetsEventRequirements = (
         );
         if (isInProhibitedEvent) return false;
     }
+
+    if (bannedEmails.includes(userStatistics?.email)) return false;
 
     return true;
 };

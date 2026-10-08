@@ -6,6 +6,7 @@ import Autocomplete from '../../reusable/Autocomplete/Autocomplete';
 import { auth } from '../../../firebase';
 import { isEqual } from 'lodash';
 import {
+    updateBannedEmails,
     updateOfficerRoles,
     updateOfficers,
     updateSponsorEmail,
@@ -40,6 +41,7 @@ export default function SponsorSettings() {
         date: 1,
     });
     const [requireAttendance, setRequireAttendance] = useState(true);
+    const [bannedEmails, setBannedEmails] = useState('');
 
     const officerOptions = user?.allUserStatistics
         ? Object.entries(user.allUserStatistics)
@@ -59,7 +61,7 @@ export default function SponsorSettings() {
               .filter(
                   (member) =>
                       member.uid != auth.currentUser.uid &&
-                      !officers?.includes(member.uid)
+                      !officers?.includes(member.uid),
               )
         : [];
 
@@ -82,6 +84,7 @@ export default function SponsorSettings() {
                 date: user.statsConfig.startDate,
             });
             setRequireAttendance(user.statsConfig.requireAttendance);
+            setBannedEmails(user?.statsConfig?.bannedEmails?.join(', ') || '');
         }
     }, [user]);
 
@@ -163,7 +166,7 @@ export default function SponsorSettings() {
             if (oldPassword) {
                 const credential = EmailAuthProvider.credential(
                     user.email,
-                    oldPassword
+                    oldPassword,
                 );
                 await reauthenticateWithCredential(user, credential);
                 await user.reload();
@@ -209,7 +212,7 @@ export default function SponsorSettings() {
                 pushToast({
                     title: 'Profile updated successfully',
                     body: `Updated ${updatedFields.join(
-                        ' and '
+                        ' and ',
                     )} successfully.`,
                     bsIcon: 'check-circle-fill',
                     cancelMs: 4000,
@@ -242,11 +245,44 @@ export default function SponsorSettings() {
         return result;
     }
 
+    async function onUpdateBannedEmails() {
+        const parsedBannedEmails = bannedEmails
+            .split(', ')
+            .map((email) => email.trim())
+            .filter((email) => email !== '');
+        const { success, message } =
+            await updateBannedEmails(parsedBannedEmails);
+
+        if (!success) {
+            pushToast({
+                title: 'Error updating banned emails',
+                body: message,
+                bsIcon: 'exclamation-circle-fill',
+                cancelMs: 4000,
+            });
+            return;
+        }
+
+        pushToast({
+            title: 'Success',
+            body: 'Updated banned emails successfully',
+            bsIcon: 'check-circle-fill',
+            cancelMs: 4000,
+        });
+        setUser((prev) => ({
+            ...prev,
+            statsConfig: {
+                ...prev?.statsConfig,
+                bannedEmails: parsedBannedEmails,
+            },
+        }));
+    }
+
     async function onUpdateStatsConfig() {
         const { success, message } = await updateStatsConfig(
             selectedDate.month,
             selectedDate.date,
-            requireAttendance
+            requireAttendance,
         );
 
         if (!success) {
@@ -269,6 +305,7 @@ export default function SponsorSettings() {
         setUser((prev) => ({
             ...prev,
             statsConfig: {
+                ...prev?.statsConfig,
                 startMonth: selectedDate.month,
                 startDate: selectedDate.date,
                 requireAttendance,
@@ -292,6 +329,17 @@ export default function SponsorSettings() {
     function addOfficer({ uid }) {
         setOfficers((prevOfficers) => [...prevOfficers, uid]);
     }
+
+    const parsedBannedEmails = bannedEmails
+        .split(',')
+        .map((email) => email.trim())
+        .filter((email) => email !== '');
+
+    const bannedEmailsHasChanged =
+        user?.statsConfig?.bannedEmails?.length !== parsedBannedEmails.length ||
+        !user?.statsConfig?.bannedEmails?.every(
+            (email, i) => email === parsedBannedEmails[i],
+        );
 
     return (
         <div className="sponsor-settings page">
@@ -373,6 +421,32 @@ export default function SponsorSettings() {
                         </option>
                     ))}
                 </select>
+            </div>
+            <h1 style={{ marginBottom: 20, marginTop: 40 }}>Banned Members</h1>
+            <p style={{ marginBottom: 10 }}>
+                Users with these emails will not be able to sign up for events.
+                Separate emails by commas.
+            </p>
+            <div>
+                <Input
+                    label="Banned emails"
+                    placeholder={'email1@wps.k12.va.us, email2@wps.k12.va.us'}
+                    bsIcon="envelope"
+                    value={bannedEmails}
+                    onChange={(e) => setBannedEmails(e.target.value)}
+                />
+
+                {bannedEmailsHasChanged && (
+                    <Button
+                        text="Save"
+                        bsIcon="floppy"
+                        type="dark"
+                        customStyles={{
+                            marginTop: 10,
+                        }}
+                        onClick={onUpdateBannedEmails}
+                    />
+                )}
             </div>
             <h1 style={{ marginBottom: 20, marginTop: 40 }}>Sponsor login</h1>
             <div className="profile-update-container">

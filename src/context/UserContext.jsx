@@ -77,8 +77,6 @@ export const UserProvider = ({ children }) => {
         return () => unsubscribe();
     }, [auth]);
 
-    console.log(user);
-
     return (
         <UserContext.Provider
             value={{ user, setUser, loading, error, refetch }}

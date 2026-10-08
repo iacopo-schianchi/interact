@@ -18,7 +18,7 @@ export default function EventModal({ event }) {
     const { openModal, closeModal } = useModal();
     const { user } = useUser();
     const [isMobile, setIsMobile] = useState(() =>
-        typeof window !== 'undefined' ? window.innerWidth < 614 : false
+        typeof window !== 'undefined' ? window.innerWidth < 614 : false,
     );
 
     useEffect(() => {
@@ -47,7 +47,7 @@ export default function EventModal({ event }) {
     function removeEvent(eventId) {
         setPreferences((prev) => {
             const updated = prev.filter(
-                (preference) => preference.eventId !== eventId
+                (preference) => preference.eventId !== eventId,
             );
 
             const ranked = updated.map((pref, idx) =>
@@ -56,7 +56,7 @@ export default function EventModal({ event }) {
                     : {
                           ...pref,
                           rank: idx + 1,
-                      }
+                      },
             );
 
             return ranked;
@@ -83,7 +83,7 @@ export default function EventModal({ event }) {
                 setPreferences={setPreferences}
                 prevEvents={lastMeeting?.events ?? []}
                 events={currentMeeting?.events ?? []}
-            />
+            />,
         );
     }
 
@@ -93,7 +93,7 @@ export default function EventModal({ event }) {
                 eventId={eventId}
                 preferences={preferences}
                 setPreferences={setPreferences}
-            />
+            />,
         );
     }
 
@@ -155,7 +155,8 @@ export default function EventModal({ event }) {
             event,
             user?.allUserStatistics?.[auth.currentUser.uid],
             lastMeeting?.events,
-            auth.currentUser.uid
+            auth.currentUser.uid,
+            user?.statsConfig?.bannedEmails || [],
         );
 
     if (!meetsRequirements && event.onlyBackup) {

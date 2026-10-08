@@ -114,6 +114,21 @@ export const getStatisticsConfig = async () => {
     }
 };
 
+export const updateBannedEmails = async (bannedEmails) => {
+    try {
+        const configRef = doc(db, 'statistics', 'config');
+        await updateDoc(configRef, { bannedEmails });
+        return { success: true };
+    } catch (error) {
+        const msg = `Error updating banned emails: ${error}`;
+        console.error(msg);
+        return {
+            success: false,
+            message: msg,
+        };
+    }
+};
+
 export const updateStatsConfig = async (
     startMonth,
     startDate,

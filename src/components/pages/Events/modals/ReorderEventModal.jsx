@@ -17,10 +17,10 @@ export default function ReorderEventModal({
     const { closeModal } = useModal();
     const { user } = useUser();
     const [localPrefs, setLocalPrefs] = useState(
-        preferences.filter((p) => p.rank != -1)
+        preferences.filter((p) => p.rank != -1),
     );
     const [backups, setBackups] = useState(
-        preferences.filter((p) => p.rank == -1)
+        preferences.filter((p) => p.rank == -1),
     );
 
     const handleDragEnd = (result) => {
@@ -93,7 +93,7 @@ export default function ReorderEventModal({
                             >
                                 {localPrefs.map((preference, index) => {
                                     const event = events.find(
-                                        (e) => e.id === preference.eventId
+                                        (e) => e.id === preference.eventId,
                                     );
                                     const displayName = `${event.name}${
                                         event.shiftEventId
@@ -142,7 +142,7 @@ export default function ReorderEventModal({
                                                         <button
                                                             onClick={() =>
                                                                 moveToBackup(
-                                                                    preference.eventId
+                                                                    preference.eventId,
                                                                 )
                                                             }
                                                             style={{
@@ -191,7 +191,8 @@ export default function ReorderEventModal({
                                 event,
                                 user?.allUserStatistics?.[auth.currentUser.uid],
                                 prevEvents,
-                                auth.currentUser.uid
+                                auth.currentUser.uid,
+                                user?.statsConfig?.bannedEmails || [],
                             ) &&
                                 event.totalSpots >
                                     event.participants?.length && (
@@ -199,7 +200,7 @@ export default function ReorderEventModal({
                                         <button
                                             onClick={() =>
                                                 moveToPreferences(
-                                                    backup.eventId
+                                                    backup.eventId,
                                                 )
                                             }
                                             style={{ all: 'unset' }}
