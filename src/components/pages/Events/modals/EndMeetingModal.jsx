@@ -28,10 +28,10 @@ export default function EndMeetingModal({ assignment, onSend, events }) {
                         getUserRole(user?.roles, p)?.role === 'officer'
                             ? ' (OIC)'
                             : ''
-                    }`
+                    }`,
             );
             const backupsNames = backups.map(
-                (b) => user?.allUserStatistics?.[b]?.name
+                (b) => user?.allUserStatistics?.[b]?.name,
             );
 
             message += `\n\n${eventName}\nParticipants: ${
@@ -41,20 +41,30 @@ export default function EndMeetingModal({ assignment, onSend, events }) {
             }\nBackups: ${
                 backupsNames.length > 0 ? backupsNames.join(', ') : 'None'
             }`;
-        }
+        },
     );
 
     async function sendEmail() {
-        const memberEmails = Object.values(user?.allUserStatistics)
+        const toAddress = user?.roles?.sponsorEmail ?? 'kogut@wps.k12.va.us';
+
+        const memberEmails = Object.values(user?.allUserStatistics ?? {})
             .filter((stats) => stats.email.endsWith('@wps.k12.va.us'))
             .map((stats) => stats.email);
 
-        const recipients = encodeURIComponent([...memberEmails].join(';'));
-        const subject = 'Events finalized';
+        const bccList = [...new Set(memberEmails)].filter(
+            (email) => email !== toAddress,
+        );
 
-        const mailtoLink = `https://mail.google.com/mail/u/0/?fs=1&tf=cm&to=${recipients}&su=${encodeURIComponent(
-            subject
-        )}&body=${encodeURIComponent(message)}`;
+        const params = new URLSearchParams({
+            fs: '1',
+            tf: 'cm',
+            to: toAddress,
+            bcc: bccList.join(','),
+            su: 'Events finalized',
+            body: message,
+        });
+
+        const mailtoLink = `https://mail.google.com/mail/u/0/?${params.toString()}`;
 
         window.open(mailtoLink, '_blank');
 
